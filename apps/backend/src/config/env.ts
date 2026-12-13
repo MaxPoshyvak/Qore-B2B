@@ -24,6 +24,10 @@ const envSchema = z.object({
     STRIPE_PRO_PRICE_ID: z.string().min(10),
     STRIPE_BUSINESS_PRICE_ID: z.string().min(10),
     STRIPE_WEBHOOK_SECRET: z.string().min(10),
+    // Error tracking (Project Hub). Optional: without a key the SDK stays off.
+    PROJECT_HUB_KEY: z.string().min(10).optional(),
+    PROJECT_HUB_ENDPOINT: z.string().url().default('https://project-hub.88-96-34-23.sslip.io/api'),
+    GIT_SHA: z.string().optional(),
 });
 
 const _env = envSchema.safeParse(process.env);
