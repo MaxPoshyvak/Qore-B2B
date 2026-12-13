@@ -19,7 +19,7 @@ Docker, the `proxy` network and the Caddy proxy are already installed (see Proje
 From the repo, with a committed tree:
 
 ```bash
-git archive --format=tar.gz HEAD | ssh deploy@<vm> /opt/qore/deploy.sh
+git archive --format=tar.gz HEAD | ssh -i ~/.ssh/project_hub_oracle ubuntu@88.96.34.23 'cd /opt/qore && sudo -u deploy -H /opt/qore/deploy.sh'
 ```
 
 The script builds the image on the VM, waits until the new version is healthy and rolls back if it is not. It runs no migrations: the Supabase database is changed by hand.
