@@ -11,6 +11,7 @@
         "lint": "eslint ."
     },
     "dependencies": {
+        "hubsnag": "^0.1.0",
         "@my-app/database": "*",
         "@my-app/types": "*",
         "@nestjs/common": "latest",

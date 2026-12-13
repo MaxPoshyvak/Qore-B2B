@@ -1,5 +1,6 @@
 import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
-import { Response } from 'express';
+import { Request, Response } from 'express';
+import { captureException } from 'hubsnag/node';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -9,6 +10,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
         // 1. Визначаємо HTTP статус-код
         const status = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+
+        // Only real server errors are reported: 4xx (validation, auth, 404) are not bugs.
+        if (status >= 500) {
+            const request = ctx.getRequest<Request>();
+            captureException(exception, { method: request.method, route: request.route?.path });
+        }
 
         // 2. Витягуємо повідомлення про помилку
         let errorMessage = 'Внутрішня помилка сервера';

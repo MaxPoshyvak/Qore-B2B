@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { captureException } from 'hubsnag/browser';
 import { AlertCircle, RotateCcw, Home } from 'lucide-react';
 import { Logo } from '@/shared/ui/Logo';
 import { AmbientBackground } from '@/shared/ui/AmbientBackground';
@@ -16,6 +17,8 @@ export default function GlobalError({
 }) {
     useEffect(() => {
         console.error('Unhandled application error:', error);
+        // The error boundary catches render errors, so the global handlers never see them.
+        captureException(error, { digest: error.digest });
     }, [error]);
 
     return (
