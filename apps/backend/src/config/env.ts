@@ -7,6 +7,8 @@ const envSchema = z.object({
     PORT: z.string().default('4000'),
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     DATABASE_URL: z.string().url(),
+    /** Proxies between the internet and this server (Railway: 1). Too many lets clients fake their address. */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
     JWT_SECRET: z.string().min(10),
     FRONTEND_URL: z.string().url().default('http://localhost:3000'),
     SMTP_HOST: z.string().min(1),

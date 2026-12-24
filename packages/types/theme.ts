@@ -46,19 +46,42 @@ export const themeCardStyleSchema = z.enum([
 
 export type ThemeCardStyle = z.infer<typeof themeCardStyleSchema>;
 
+const CSS_COLOR_PATTERN = /^(#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(rgb|hsl)a?\([\d\s.,%/]{1,60}\)|transparent)$/i;
+
+/** Theme colors are written into a `<style>` tag, so nothing but a plain color is allowed. */
+export function isCssColor(value: unknown): value is string {
+    return typeof value === 'string' && CSS_COLOR_PATTERN.test(value);
+}
+
+export const themeColorSchema = z
+    .string()
+    .trim()
+    .refine(isCssColor, 'Use a HEX, RGB or HSL color');
+
 export const themeColorPaletteSchema = z.object({
-    primary: z.string(),
-    primaryHover: z.string(),
-    primaryText: z.string(),
-    bg: z.string(),
-    surface: z.string(),
-    surfaceBorder: z.string(),
-    textPrimary: z.string(),
-    textSecondary: z.string(),
-    accent: z.string().optional(),
+    primary: themeColorSchema,
+    primaryHover: themeColorSchema,
+    primaryText: themeColorSchema,
+    bg: themeColorSchema,
+    surface: themeColorSchema,
+    surfaceBorder: themeColorSchema,
+    textPrimary: themeColorSchema,
+    textSecondary: themeColorSchema,
+    accent: themeColorSchema.optional(),
 });
 
 export type ThemeColorPalette = z.infer<typeof themeColorPaletteSchema>;
+
+/** Themes saved before colors were validated may hold anything: replace what is not a color. */
+export function sanitizeThemePalette(
+    palette: Partial<ThemeColorPalette> | null | undefined,
+    fallback: ThemeColorPalette,
+): ThemeColorPalette {
+    const keys = Object.keys(themeColorPaletteSchema.shape) as (keyof ThemeColorPalette)[];
+    return Object.fromEntries(
+        keys.map((key) => [key, isCssColor(palette?.[key]) ? palette[key] : fallback[key]]),
+    ) as ThemeColorPalette;
+}
 
 export const themeAtmosphereSchema = z.enum([
     'minimal-grid',

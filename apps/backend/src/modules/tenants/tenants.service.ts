@@ -4,6 +4,7 @@ import { CreateTenantDto } from './dto/tenants.dto';
 import { PrismaService } from 'src/modules/prisma/prisma.service';
 import {
     DEFAULT_THEME_CONFIG,
+    EMAIL_NOT_VERIFIED_MESSAGE,
     isReservedSlug,
     OwnerTenantResponse,
     PublicTenantResponse,
@@ -49,6 +50,14 @@ export class TenantsService {
     async createTenant(dto: CreateTenantDto, userId: string): Promise<SuccessResponse<Tenant>> {
         if (isReservedSlug(dto.slug)) {
             throw new BadRequestException('This URL (slug) is reserved for system use and cannot be used.');
+        }
+
+        const owner = await this.prisma.user.findUnique({
+            where: { id: userId },
+            select: { isEmailVerified: true },
+        });
+        if (!owner?.isEmailVerified) {
+            throw new ForbiddenException(EMAIL_NOT_VERIFIED_MESSAGE);
         }
 
         const existingTenants = await this.prisma.tenant.findMany({

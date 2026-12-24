@@ -1,3 +1,4 @@
+import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { TenantsService } from './tenants.service';
 import { CreateTenantDto, UpdateTenantSettingsDto, UpdateTenantThemeDto } from 'src/modules/tenants/dto/tenants.dto';
@@ -28,12 +29,14 @@ export class TenantsController {
     // Intentionally unauthenticated: venue guests only know the public slug.
     @Public()
     @Get('/public/:slug')
+    @SharedNetworkThrottle()
     getPublicBySlug(@Param('slug') slug: string) {
         return this.tenantsService.getPublicTenantBySlug(slug);
     }
 
     @Public()
     @Get('/:slug/theme')
+    @SharedNetworkThrottle()
     getTenantTheme(@Param('slug') slug: string) {
         return this.tenantsService.getTenantTheme(slug);
     }

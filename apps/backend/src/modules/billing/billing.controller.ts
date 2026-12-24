@@ -1,3 +1,4 @@
+import { SkipThrottle } from '@nestjs/throttler';
 import { Controller, Post, Param, Body, UseGuards, Req, Headers, BadRequestException, RawBodyRequest } from '@nestjs/common';
 import { Request } from 'express';
 import { BillingService } from './billing.service';
@@ -40,6 +41,8 @@ export class BillingController {
 
   @Public()
   @Post('webhook')
+  // Every event is signed by Stripe and must not be dropped during a rush.
+  @SkipThrottle({ default: true, ip: true })
   async handleWebhook(
     @Req() req: RawBodyRequest<Request>,
     @Headers('stripe-signature') signature: string,

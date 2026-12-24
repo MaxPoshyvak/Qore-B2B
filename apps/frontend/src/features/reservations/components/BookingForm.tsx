@@ -16,17 +16,21 @@ import {
     ChevronDown,
 } from 'lucide-react';
 
-import { bookingFormSchema, type BookingFormValues, type ReservationResponse } from '@my-app/types';
+import {
+    bookingFormSchema,
+    DEFAULT_MAX_GUESTS_PER_RESERVATION,
+    getBookingHours,
+    type BookingFormValues,
+    type CreatedReservationResponse,
+} from '@my-app/types';
 import { useTranslations } from 'next-intl';
 import { display } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
 import { useGetPublicTenant } from '@/entities/tenant/hooks/useGetPublicTenant';
 import { useAvailability, useCreateReservation } from '../hooks/useReservations';
-import { generateTimeSlots } from '../lib/timeSlots';
+import { generateTimeSlots, getSlotDate, toLocalIsoString } from '../lib/timeSlots';
 
-type DayHours = { isOpen?: boolean; openTime?: string; closeTime?: string };
-
-const todayString = () => new Date().toISOString().slice(0, 10);
+const todayString = () => toLocalIsoString(new Date()).slice(0, 10);
 
 const inputClass =
     'w-full rounded-2xl border border-[#E7E5E0] bg-white/80 px-4 py-3 text-[14px] text-[#0A0A0C] outline-none backdrop-blur-2xl transition-colors placeholder:text-[#9C9B95] focus:border-[#3B82F6]/60 dark:border-white/15 dark:bg-white/[0.04] dark:text-[#F5F4F2]';
@@ -38,7 +42,7 @@ export function BookingForm({
     onSuccess,
 }: {
     slug: string;
-    onSuccess: (reservation: ReservationResponse) => void;
+    onSuccess: (reservation: CreatedReservationResponse) => void;
 }) {
     const t = useTranslations('reservations');
     const [apiError, setApiError] = useState<string | null>(null);
@@ -59,23 +63,27 @@ export function BookingForm({
 
     // Derive the bookable window from the venue's working hours (falls back to
     // a sensible 10:00–22:00 range when hours aren't configured).
-    const workingHours = tenant?.settings?.workingHours as Record<string, DayHours> | undefined;
-    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const workingHours = tenant?.settings?.workingHours;
+    const maxGuests = tenant?.settings?.maxGuestsPerReservation ?? DEFAULT_MAX_GUESTS_PER_RESERVATION;
     const selectedDate = date || todayString();
-    const dayConfig = workingHours?.[dayNames[new Date(`${selectedDate}T00:00:00`).getDay()]];
-    const venueHasHours = Boolean(workingHours);
-    const openToday = !venueHasHours || dayConfig?.isOpen !== false;
-    const startTime = dayConfig?.openTime ?? '10:00';
-    const endTime = dayConfig?.closeTime ?? '22:00';
-
-    const generatedTimes = useMemo(
-        () => (openToday ? generateTimeSlots(startTime, endTime, 15) : []),
-        [openToday, startTime, endTime],
+    const bookingHours = useMemo(
+        () => getBookingHours(workingHours, new Date(`${selectedDate}T00:00:00`).getDay()),
+        [workingHours, selectedDate],
     );
+    const openToday = bookingHours !== null;
+
+    const generatedTimes = useMemo(() => {
+        if (!bookingHours) return [];
+        const now = new Date();
+        return generateTimeSlots(bookingHours, 15).filter(
+            (slotTime) => getSlotDate(selectedDate, slotTime, bookingHours) > now,
+        );
+    }, [bookingHours, selectedDate]);
 
     async function onSubmit(values: BookingFormValues) {
         setApiError(null);
-        const reservedAt = new Date(`${values.date}T${values.time}:00`).toISOString();
+        if (!bookingHours) return;
+        const reservedAt = toLocalIsoString(getSlotDate(values.date, values.time, bookingHours));
         try {
             const reservation = await create.mutateAsync({
                 guestName: values.guestName,
@@ -185,13 +193,14 @@ export function BookingForm({
                             id="guestsCount"
                             type="number"
                             min={1}
+                            max={maxGuests}
                             className={`${inputClass} text-center`}
                             {...register('guestsCount', { valueAsNumber: true })}
                         />
                         <button
                             type="button"
                             onClick={() =>
-                                setValue('guestsCount', Math.min(50, (Number(guestsCount) || 1) + 1), {
+                                setValue('guestsCount', Math.min(maxGuests, (Number(guestsCount) || 1) + 1), {
                                     shouldValidate: true,
                                 })
                             }

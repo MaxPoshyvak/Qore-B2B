@@ -18,17 +18,12 @@ import { AiModule } from './modules/ai/ai.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { PlatformAdminModule } from './modules/platform-admin/platform-admin.module';
+import { THROTTLER_OPTIONS } from './common/throttling/throttling';
 import { AppController } from './app.controller';
 
 @Module({
     imports: [
-        ThrottlerModule.forRoot([
-            {
-                name: 'default',
-                ttl: 60000,
-                limit: 120,
-            },
-        ]),
+        ThrottlerModule.forRoot(THROTTLER_OPTIONS),
         AuthModule,
         PrismaModule,
         TenantsModule,

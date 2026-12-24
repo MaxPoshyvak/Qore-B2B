@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, CalendarDays, Users, User, Phone, RotateCcw, XCircle, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { type ReservationResponse } from '@my-app/types';
+import { type CreatedReservationResponse } from '@my-app/types';
 import { display, mono } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
 import { useCancelReservation } from '../hooks/useReservations';
@@ -21,7 +21,7 @@ export function ReservationConfirmation({
     reservation,
     onReset,
 }: {
-    reservation: ReservationResponse;
+    reservation: CreatedReservationResponse;
     onReset: () => void;
 }) {
     const t = useTranslations('reservations');
@@ -30,7 +30,7 @@ export function ReservationConfirmation({
 
     async function handleCancel() {
         try {
-            await cancel.mutateAsync(reservation.id);
+            await cancel.mutateAsync({ id: reservation.id, cancelToken: reservation.cancelToken });
             setCancelled(true);
         } catch {
             /* surfaced via disabled state / retry */

@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { env } from './config/env';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -8,9 +9,11 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { HttpExceptionFilter } from 'src/common/filters/http-exception.filter';
 
 async function bootstrap() {
-    const app = await NestFactory.create(AppModule, {
+    const app = await NestFactory.create<NestExpressApplication>(AppModule, {
         rawBody: true,
     });
+    // Rate limits need the guest's own address, not the address of the hosting proxy.
+    app.set('trust proxy', env.TRUST_PROXY_HOPS);
     app.use(cookieParser());
     const allowedOrigins = [
         env.FRONTEND_URL,

@@ -1,3 +1,4 @@
+import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
 import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
 import { CategoriesService } from '../services/categories.service';
 import { Public } from 'src/common/decorators/public.decorator';
@@ -13,6 +14,7 @@ export class PublicMenuController {
 
     @Public()
     @Get(':slug')
+    @SharedNetworkThrottle()
     getPublicMenu(@Param('slug') slug: string): Promise<SuccessResponse<PublicMenuResponseDTO>> {
         if (!slug) throw new NotFoundException('Venue not found');
         return this.categoriesService.getPublicMenuBySlug(slug);

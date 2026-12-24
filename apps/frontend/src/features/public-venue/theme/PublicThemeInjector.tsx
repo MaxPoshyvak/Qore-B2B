@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { ThemeConfig, ThemeFontBody, ThemeFontHeading, ThemeRadius } from '@my-app/types';
-import { DEFAULT_THEME_CONFIG } from '@my-app/types';
+import { DEFAULT_THEME_CONFIG, sanitizeThemePalette } from '@my-app/types';
 import { useGetPublicTenant } from '@/entities/tenant/hooks/useGetPublicTenant';
 import { playfair, lora, plusJakarta, syne } from '@/shared/lib/fonts';
 
@@ -80,8 +80,8 @@ export function PublicThemeInjector({
         const headingFont = getFontFamily(active.fontHeading);
         const bodyFont = getFontFamily(active.fontBody);
         const radius = getRadiusValue(active.radius);
-        const light = active.light;
-        const dark = active.dark;
+        const light = sanitizeThemePalette(active.light, DEFAULT_THEME_CONFIG.light);
+        const dark = sanitizeThemePalette(active.dark, DEFAULT_THEME_CONFIG.dark);
 
         const isRoot = scopeSelector === ':root';
         const lightTarget = isRoot ? ':root' : scopeSelector;

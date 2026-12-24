@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { env } from '../../config/env';
+import { AuthTokenPayload } from './auth-token';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -13,8 +14,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         });
     }
 
-    async validate(payload: { sub: string; email: string }) {
-        if (!payload.sub) {
+    async validate(payload: AuthTokenPayload) {
+        if (!payload.sub || payload.type !== 'access') {
             throw new UnauthorizedException();
         }
         return { id: payload.sub, email: payload.email };

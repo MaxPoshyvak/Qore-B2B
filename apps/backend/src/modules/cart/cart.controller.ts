@@ -1,3 +1,4 @@
+import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { CartService, type CartSessionWithItems } from './cart.service';
 import { AddCartItemDto, ToggleReadyDto, UpdateCartItemDto } from './dto/cart.dto';
@@ -5,6 +6,7 @@ import { SuccessResponse } from '@my-app/types';
 import { CartItem } from '@my-app/database';
 
 @Controller('cart')
+@SharedNetworkThrottle()
 export class CartController {
     constructor(private readonly cartService: CartService) {}
 

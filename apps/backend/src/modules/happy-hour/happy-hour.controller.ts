@@ -1,3 +1,4 @@
+import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { TenantGuard } from 'src/common/guards/tenant.guard';
@@ -65,6 +66,7 @@ export class HappyHourController {
     // Активні правила для публічного меню веню
     @Public()
     @Get('public/happy-hour/:slug')
+    @SharedNetworkThrottle()
     async getActivePublicRules(
         @Param('slug') slug: string,
     ): Promise<SuccessResponse<HappyHourRuleResponse[]>> {

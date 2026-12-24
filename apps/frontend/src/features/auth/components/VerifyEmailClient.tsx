@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Loader2, RotateCw, ShieldCheck } from 'lucide-react';
 
@@ -17,11 +18,17 @@ const RESEND_COOLDOWN = 30;
 export function VerifyEmailClient() {
     const router = useRouter();
     const params = useSearchParams();
-    const email = params.get('email') ?? '';
+    const { data: session } = useSession();
+    // Verification links come back without an address, so fall back to the signed-in account.
+    const email = params.get('email') ?? session?.user?.email ?? '';
     const status = params.get('status'); // 'verified' | 'invalid' | 'error'
 
     const [code, setCode] = useState('');
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(
+        status === 'error' || status === 'invalid'
+            ? 'This verification link is invalid or has expired. Request a new code below.'
+            : null,
+    );
     const [verifying, setVerifying] = useState(false);
     const [resending, setResending] = useState(false);
     const [cooldown, setCooldown] = useState(0);
@@ -66,7 +73,11 @@ export function VerifyEmailClient() {
     }
 
     async function handleResend() {
-        if (!email || cooldown > 0) return;
+        if (cooldown > 0) return;
+        if (!email) {
+            setError('Please log in first, then request a new code.');
+            return;
+        }
         setResending(true);
         setError(null);
         try {

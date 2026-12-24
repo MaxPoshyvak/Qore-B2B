@@ -1,18 +1,28 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, Reservation, ReservationStatus, TenantSettings } from '@my-app/database';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, Reservation, ReservationStatus } from '@my-app/database';
 import { PrismaService } from 'src/modules/prisma/prisma.service';
+import { env } from '../../config/env';
 import {
     AvailabilitySlot,
+    CancelledReservationResponse,
+    CreatedReservationResponse,
     CreateReservationDto,
+    DEFAULT_MAX_GUESTS_PER_RESERVATION,
+    findBookingPeriod,
+    getBookingHours,
     ReservationResponse,
     ReservationStatusType,
+    TableReservationNotice,
     UpdateReservationDto,
 } from '@my-app/types';
 
 const DEFAULT_VENUE_CAPACITY = 20;
-const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+const DEFAULT_STEP_MINUTES = 30;
+const MAX_DAYS_AHEAD = 365;
+const MINUTE_MS = 60_000;
 
-type DayConfig = { isOpen: boolean; openTime?: string; closeTime?: string };
+const INACTIVE_STATUSES = [ReservationStatus.cancelled, ReservationStatus.completed];
 
 @Injectable()
 export class ReservationsService {
@@ -38,22 +48,18 @@ export class ReservationsService {
             throw new BadRequestException('Invalid date format. Expected YYYY-MM-DD');
         }
 
-        const dayConfig = this.getDayConfig(tenant.settings, requestedDate);
-        if (!dayConfig?.isOpen || !dayConfig.openTime || !dayConfig.closeTime) {
+        const hours = getBookingHours(tenant.settings?.workingHours, requestedDate.getDay());
+        if (!hours) {
             return [];
         }
 
-        const capacity =
-            (tenant.tables ?? []).reduce((sum, t) => sum + (t.capacity ?? 0), 0) || DEFAULT_VENUE_CAPACITY;
-        const step = tenant.settings?.reservationStepMinutes ?? 30;
-
-        const [openH, openM] = dayConfig.openTime.split(':').map(Number);
-        const [closeH, closeM] = dayConfig.closeTime.split(':').map(Number);
+        const capacity = this.getCapacity(tenant.tables);
+        const step = tenant.settings?.reservationStepMinutes ?? DEFAULT_STEP_MINUTES;
 
         const open = new Date(requestedDate);
-        open.setHours(openH, openM, 0, 0);
+        open.setHours(0, hours.openMinutes, 0, 0);
         const close = new Date(requestedDate);
-        close.setHours(closeH, closeM, 0, 0);
+        close.setHours(0, hours.closeMinutes, 0, 0);
 
         const slots: Date[] = [];
         const cursor = new Date(open);
@@ -62,16 +68,11 @@ export class ReservationsService {
             cursor.setMinutes(cursor.getMinutes() + step);
         }
 
-        const dayStart = new Date(requestedDate);
-        dayStart.setHours(0, 0, 0, 0);
-        const dayEnd = new Date(requestedDate);
-        dayEnd.setHours(23, 59, 59, 999);
-
         const existing = await this.prisma.reservation.findMany({
             where: {
                 tenantId: tenant.id,
-                reservedAt: { gte: dayStart, lte: dayEnd },
-                status: { notIn: [ReservationStatus.cancelled, ReservationStatus.completed] },
+                reservedAt: { gte: open, lt: close },
+                status: { notIn: INACTIVE_STATUSES },
             },
             select: { reservedAt: true, guestsCount: true },
         });
@@ -95,30 +96,73 @@ export class ReservationsService {
         });
     }
 
-    async createReservation(slug: string, dto: CreateReservationDto): Promise<ReservationResponse> {
+    async createReservation(slug: string, dto: CreateReservationDto): Promise<CreatedReservationResponse> {
         const tenant = await this.prisma.tenant.findUnique({
             where: { slug },
-            include: { settings: true },
+            include: { settings: true, tables: true },
         });
 
         if (!tenant) {
             throw new NotFoundException('Venue not found');
         }
 
-        const created = await this.prisma.reservation.create({
-            data: {
-                tenantId: tenant.id,
-                tableId: null,
-                guestName: dto.guestName,
-                guestPhone: dto.guestPhone,
-                guestsCount: dto.guestsCount,
-                reservedAt: new Date(dto.reservedAt),
-                notes: dto.notes ?? null,
-                status: ReservationStatus.pending,
-            },
+        const reservedAt = new Date(dto.reservedAt);
+        const now = Date.now();
+        if (reservedAt.getTime() < now) {
+            throw new BadRequestException('Please choose a time in the future');
+        }
+        if (reservedAt.getTime() > now + MAX_DAYS_AHEAD * 24 * 60 * MINUTE_MS) {
+            throw new BadRequestException('Reservations can be made up to one year ahead');
+        }
+
+        const maxGuests = tenant.settings?.maxGuestsPerReservation ?? DEFAULT_MAX_GUESTS_PER_RESERVATION;
+        if (dto.guestsCount > maxGuests) {
+            throw new BadRequestException(
+                `Online reservations are limited to ${maxGuests} guests. Please contact the venue for larger groups.`,
+            );
+        }
+
+        const period = findBookingPeriod(tenant.settings?.workingHours, dto.reservedAt);
+        if (!period) {
+            throw new BadRequestException('The venue is closed at this time. Please choose another time.');
+        }
+
+        const step = tenant.settings?.reservationStepMinutes ?? DEFAULT_STEP_MINUTES;
+        const minutesIntoSlot = (period.minutes - period.openMinutes) % step;
+        const slotStart = new Date(reservedAt.getTime() - minutesIntoSlot * MINUTE_MS);
+        const slotEnd = new Date(slotStart.getTime() + step * MINUTE_MS);
+
+        const created = await this.prisma.$transaction(async (tx) => {
+            // Bookings of one venue wait for each other, so the last seats can't be sold twice.
+            await tx.$queryRaw`SELECT "id" FROM "Tenant" WHERE "id" = ${tenant.id} FOR NO KEY UPDATE`;
+
+            const booked = await tx.reservation.aggregate({
+                where: {
+                    tenantId: tenant.id,
+                    reservedAt: { gte: slotStart, lt: slotEnd },
+                    status: { notIn: INACTIVE_STATUSES },
+                },
+                _sum: { guestsCount: true },
+            });
+            if ((booked._sum.guestsCount ?? 0) + dto.guestsCount > this.getCapacity(tenant.tables)) {
+                throw new ConflictException('Not enough free seats at this time. Please choose another time.');
+            }
+
+            return tx.reservation.create({
+                data: {
+                    tenantId: tenant.id,
+                    tableId: null,
+                    guestName: dto.guestName,
+                    guestPhone: dto.guestPhone,
+                    guestsCount: dto.guestsCount,
+                    reservedAt,
+                    notes: dto.notes ?? null,
+                    status: ReservationStatus.pending,
+                },
+            });
         });
 
-        return this.serialize(created);
+        return { ...this.serialize(created), cancelToken: this.createCancelToken(created.id) };
     }
 
     async getReservations(tenantId: string): Promise<ReservationResponse[]> {
@@ -145,6 +189,16 @@ export class ReservationsService {
             throw new BadRequestException('Reservation does not belong to this venue');
         }
 
+        if (dto.tableId) {
+            const table = await this.prisma.table.findFirst({
+                where: { id: dto.tableId, tenantId },
+                select: { id: true },
+            });
+            if (!table) {
+                throw new BadRequestException('Table does not belong to this venue');
+            }
+        }
+
         const data: Prisma.ReservationUpdateInput = {};
         if (dto.status) {
             data.status = dto.status as ReservationStatus;
@@ -158,27 +212,30 @@ export class ReservationsService {
         return this.serialize(updated);
     }
 
-    async cancelReservation(id: string): Promise<ReservationResponse> {
-        const existing = await this.prisma.reservation.findUnique({ where: { id } });
-
-        if (!existing) {
+    /** Cancels a reservation for the guest who made it, proven by the token from the booking response. */
+    async cancelReservation(id: string, cancelToken: string): Promise<CancelledReservationResponse> {
+        if (!this.isValidCancelToken(id, cancelToken)) {
             throw new NotFoundException('Reservation not found');
         }
 
-        const updated = await this.prisma.reservation.update({
-            where: { id },
+        const cancelled = await this.prisma.reservation.updateMany({
+            where: { id, status: { not: ReservationStatus.completed } },
             data: { status: ReservationStatus.cancelled },
         });
+        if (cancelled.count === 0) {
+            throw new BadRequestException('This reservation can no longer be cancelled');
+        }
 
-        return this.serialize(updated);
+        return { id, status: ReservationStatus.cancelled };
     }
 
     /**
      * Public lookup used by the guest menu page when a table QR is scanned. Returns the
      * soonest reservation assigned to that specific table within the next 45 minutes
      * (so the menu can warn a guest the table is about to be claimed), or null.
+     * Anyone can call it, so it must never return who made the reservation.
      */
-    async getTableUpcomingReservation(slug: string, tableId: string): Promise<ReservationResponse | null> {
+    async getTableUpcomingReservation(slug: string, tableId: string): Promise<TableReservationNotice | null> {
         const tenant = await this.prisma.tenant.findUnique({ where: { slug } });
 
         if (!tenant) {
@@ -192,36 +249,34 @@ export class ReservationsService {
             where: {
                 tenantId: tenant.id,
                 tableId,
-                status: { notIn: [ReservationStatus.cancelled, ReservationStatus.completed] },
+                status: { notIn: INACTIVE_STATUSES },
                 reservedAt: { gte: now, lte: horizon },
             },
             orderBy: { reservedAt: 'asc' },
+            select: { reservedAt: true },
         });
 
-        return reservation ? this.serialize(reservation) : null;
+        return reservation ? { reservedAt: reservation.reservedAt.toISOString() } : null;
+    }
+
+    private getCapacity(tables: { capacity: number }[]): number {
+        return tables.reduce((sum, table) => sum + table.capacity, 0) || DEFAULT_VENUE_CAPACITY;
+    }
+
+    private createCancelToken(reservationId: string): string {
+        return createHmac('sha256', env.JWT_SECRET).update(`reservation-cancel:${reservationId}`).digest('base64url');
+    }
+
+    private isValidCancelToken(reservationId: string, token: string): boolean {
+        const expected = Buffer.from(this.createCancelToken(reservationId));
+        const received = Buffer.from(token);
+        return expected.length === received.length && timingSafeEqual(expected, received);
     }
 
     private parseDate(value: string): Date | null {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
         const parsed = new Date(`${value}T00:00:00`);
         return Number.isNaN(parsed.getTime()) ? null : parsed;
-    }
-
-    private getDayConfig(settings: TenantSettings | null, date: Date): DayConfig | null {
-        const workingHours = (settings?.workingHours ?? null) as
-            | Record<string, { isOpen?: boolean; openTime?: string; closeTime?: string } | null>
-            | null;
-
-        if (!workingHours) return null;
-
-        const day = workingHours[DAY_KEYS[date.getDay()]];
-        if (!day) return null;
-
-        return {
-            isOpen: day.isOpen ?? false,
-            openTime: day.openTime,
-            closeTime: day.closeTime,
-        };
     }
 
     private formatTime(date: Date): string {

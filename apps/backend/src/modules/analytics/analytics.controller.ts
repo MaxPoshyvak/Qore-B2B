@@ -1,3 +1,4 @@
+import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
 import {
     Body,
     Controller,
@@ -29,6 +30,7 @@ export class AnalyticsController {
     // Публічний трекінг перегляду QR-меню (без автентифікації)
     @Public()
     @Post('public/:slug/track-view')
+    @SharedNetworkThrottle()
     async trackView(
         @Param('slug') slug: string,
         @Body('tableId') tableId: string | undefined,
