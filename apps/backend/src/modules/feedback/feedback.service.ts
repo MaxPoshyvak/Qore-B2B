@@ -9,6 +9,9 @@ import {
     PublicFeedbackResponse,
 } from '@my-app/types';
 
+/** The public page shows the newest reviews only, so its size does not grow forever. */
+const PUBLIC_FEEDBACK_LIMIT = 100;
+
 @Injectable()
 export class FeedbackService {
     constructor(
@@ -73,6 +76,7 @@ export class FeedbackService {
         const feedbacks = await this.prisma.feedback.findMany({
             where: { tenantId, status: 'published' },
             orderBy: { createdAt: 'desc' },
+            take: PUBLIC_FEEDBACK_LIMIT,
             select: {
                 id: true,
                 guestName: true,

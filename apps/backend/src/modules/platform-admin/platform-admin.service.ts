@@ -107,6 +107,26 @@ export class PlatformAdminService {
         }
     }
 
+    /** Counted by the database: the log is too long to load for a page that refreshes itself. */
+    private async countUniqueVisitors(since: Date = new Date(0)): Promise<number> {
+        const [row] = await this.prisma.$queryRaw<{ visitors: number }[]>`
+            SELECT COUNT(DISTINCT "visitorId")::int AS visitors
+            FROM "PlatformTrafficLog"
+            WHERE "createdAt" >= ${since}
+        `;
+        return row.visitors;
+    }
+
+    private async countUniqueVisitorsByRoute(paths: string[]): Promise<Map<string, number>> {
+        const rows = await this.prisma.$queryRaw<{ path: string; visitors: number }[]>`
+            SELECT "path", COUNT(DISTINCT "visitorId")::int AS visitors
+            FROM "PlatformTrafficLog"
+            WHERE "path" = ANY(${paths})
+            GROUP BY "path"
+        `;
+        return new Map(rows.map((row) => [row.path, row.visitors]));
+    }
+
     async getStats(): Promise<PlatformStatsResponse> {
         const now = new Date();
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -117,9 +137,9 @@ export class PlatformAdminService {
         const [
             totalPageviews,
             todayPageviews,
-            allDistinctVisitors,
-            todayDistinctVisitors,
-            activeVisitors,
+            uniqueVisitors,
+            todayUniqueVisitors,
+            activeVisitorsLast15m,
             topRoutesGrouped,
             recentHits,
         ] = await Promise.all([
@@ -127,20 +147,9 @@ export class PlatformAdminService {
             this.prisma.platformTrafficLog.count({
                 where: { createdAt: { gte: startOfToday } },
             }),
-            this.prisma.platformTrafficLog.findMany({
-                select: { visitorId: true },
-                distinct: ['visitorId'],
-            }),
-            this.prisma.platformTrafficLog.findMany({
-                where: { createdAt: { gte: startOfToday } },
-                select: { visitorId: true },
-                distinct: ['visitorId'],
-            }),
-            this.prisma.platformTrafficLog.findMany({
-                where: { createdAt: { gte: fifteenMinutesAgo } },
-                select: { visitorId: true },
-                distinct: ['visitorId'],
-            }),
+            this.countUniqueVisitors(),
+            this.countUniqueVisitors(startOfToday),
+            this.countUniqueVisitors(fifteenMinutesAgo),
             this.prisma.platformTrafficLog.groupBy({
                 by: ['path'],
                 _count: { id: true },
@@ -153,24 +162,12 @@ export class PlatformAdminService {
             }),
         ]);
 
-        // Calculate unique visitors per top route
-        const topRoutes = await Promise.all(
-            topRoutesGrouped.map(async (route) => {
-                const uniqueVisitors = (
-                    await this.prisma.platformTrafficLog.findMany({
-                        where: { path: route.path },
-                        select: { visitorId: true },
-                        distinct: ['visitorId'],
-                    })
-                ).length;
-
-                return {
-                    path: route.path,
-                    pageviews: route._count.id,
-                    uniqueVisitors,
-                };
-            }),
-        );
+        const visitorsByRoute = await this.countUniqueVisitorsByRoute(topRoutesGrouped.map((route) => route.path));
+        const topRoutes = topRoutesGrouped.map((route) => ({
+            path: route.path,
+            pageviews: route._count.id,
+            uniqueVisitors: visitorsByRoute.get(route.path) ?? 0,
+        }));
 
         // 2. Subscriptions & SaaS Metrics
         const [freeTenantsCount, proTenantsCount, businessTenantsCount, paidTenants, lifetimeSales] =
@@ -284,10 +281,10 @@ export class PlatformAdminService {
         return {
             traffic: {
                 totalPageviews,
-                uniqueVisitors: allDistinctVisitors.length,
+                uniqueVisitors,
                 todayPageviews,
-                todayUniqueVisitors: todayDistinctVisitors.length,
-                activeVisitorsLast15m: activeVisitors.length,
+                todayUniqueVisitors,
+                activeVisitorsLast15m,
                 topRoutes,
                 recentHits: recentHits.map((hit) => ({
                     id: hit.id,
