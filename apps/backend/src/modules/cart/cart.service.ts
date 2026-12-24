@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, CartItem, CartSession } from '@my-app/database';
+import { Prisma, CartItem } from '@my-app/database';
 import { PrismaService } from 'src/modules/prisma/prisma.service';
 import {
     AddCartItemDto,

@@ -70,7 +70,7 @@ export function ReservationsView({ slug }: { slug: string }) {
         return { today: todayList, future: futureList };
     }, [reservations, todayKey]);
 
-    const futureDays = useMemo(buildFutureDays, []);
+    const futureDays = useMemo(() => buildFutureDays(), []);
 
     const activeFuture =
         selectedFuture ??

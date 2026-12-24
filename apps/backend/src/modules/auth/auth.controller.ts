@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Query, Res, Req } from '@nestjs/common';
+import { Controller, Post, Body, Get, Query, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { AuthService } from './auth.service';

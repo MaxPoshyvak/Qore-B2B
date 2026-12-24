@@ -15,9 +15,15 @@
         "start:backend": "turbo run start --filter=backend...",
         "start:frontend": "turbo run start --filter=frontend...",
         "db:seed": "bun run --cwd packages/database seed",
-        "lint": "turbo run lint"
+        "lint": "turbo run lint",
+        "typecheck": "turbo run typecheck",
+        "test": "turbo run test"
     },
     "devDependencies": {
-        "turbo": "latest"
+        "turbo": "^2.11.17"
+    },
+    "overrides": {
+        "effect": "3.22.6",
+        "mysql2": "3.27.0"
     }
 }

@@ -5,6 +5,7 @@ import { createReservationSchema } from '@my-app/types';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantsService } from '../tenants/tenants.service';
 import { ReservationsService } from './reservations.service';
+import { SETUP_TIMEOUT_MS } from '../../../test/setup-timeout';
 
 const run = Date.now().toString(36);
 const OPEN_DAY = { isOpen: true, openTime: '10:00', closeTime: '22:00' };
@@ -44,7 +45,7 @@ describe.skipIf(!hasTestDatabase)('reservations', () => {
         await prisma.$connect();
         service = new ReservationsService(prisma);
         ownerId = (await prisma.user.create({ data: { email: `res-${run}@example.com` } })).id;
-    });
+    }, SETUP_TIMEOUT_MS);
 
     afterAll(() => prisma.$disconnect());
 

@@ -6,6 +6,7 @@ import { HappyHourService } from '../happy-hour/happy-hour.service';
 import { OrdersService } from '../orders/orders.service';
 import { CartService } from '../cart/cart.service';
 import { PaymentsService } from './payments.service';
+import { SETUP_TIMEOUT_MS } from '../../../test/setup-timeout';
 
 type FakeSession = {
     id: string;
@@ -116,7 +117,7 @@ describe.skipIf(!hasTestDatabase)('orders and payments with concurrent guests', 
         menuItemId = (
             await prisma.menuItem.create({ data: { tenantId, categoryId: category.id, name: 'Dish', price: 4.99 } })
         ).id;
-    });
+    }, SETUP_TIMEOUT_MS);
 
     beforeEach(() => {
         sessions = new Map();

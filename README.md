@@ -286,11 +286,11 @@ OPENROUTER_API_KEY="sk-or-v1-..."
 
 ### 3. Synchronize Database Schema
 
-Generate the Prisma Client and push the schema directly to your PostgreSQL database:
+Create the tables from the migrations and generate the Prisma Client (see [docs/database-migrations.md](docs/database-migrations.md)):
 
 ```bash
 cd packages/database
-bunx prisma db push
+bunx prisma migrate deploy
 bun run generate
 cd ../..
 ```

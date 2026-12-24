@@ -3,7 +3,6 @@ import {
     classifyCulinaryRole,
     isSanitizedCandidate,
     filterCandidatesForCart,
-    buildCartUpsellUserPrompt,
 } from './cart-upsell.prompt';
 import { UpsellCacheService } from '../services/upsell-cache.service';
 import { aiCartUpsellRawOutputSchema, type CartUpsellResponse } from '@my-app/types';

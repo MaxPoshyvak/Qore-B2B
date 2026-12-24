@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { FeedbackStatus, Prisma } from '@my-app/database';
+import { FeedbackStatus } from '@my-app/database';
 import { PrismaService } from 'src/modules/prisma/prisma.service';
 import { ProfanityService } from 'src/common/profanity/profanity.service';
 import {

@@ -121,6 +121,8 @@ model Tenant {
   happyHourRules      HappyHourRule[]
   feedbacks           Feedback[]
   feedbackDigest      FeedbackDigest?
+
+  @@index([ownerId])
 }
 
 model TenantSettings {
@@ -179,6 +181,8 @@ model MenuCategory {
   items     MenuItem[]
 
   happyHourRules HappyHourRule[]
+
+  @@index([tenantId, sortOrder])
 }
 
 model MenuItem {
@@ -201,6 +205,9 @@ model MenuItem {
   cartItems      CartItem[]
   happyHourRules HappyHourRule[]
   modifiers      ModifierGroup[]
+
+  @@index([tenantId])
+  @@index([categoryId, sortOrder])
 }
 
 /// Група модифікаторів страви (напр. "Choice of Milk", "Extra Toppings").
@@ -246,6 +253,8 @@ model Reservation {
   status      ReservationStatus @default(pending)
   notes       String?
   createdAt   DateTime          @default(now())
+
+  @@index([tenantId, reservedAt])
 }
 
 model MenuView {
@@ -255,6 +264,8 @@ model MenuView {
   tableId   String?
   viewedAt  DateTime @default(now())
   userAgent String?
+
+  @@index([tenantId, viewedAt])
 }
 
 // Тема оформлення (в т.ч. згенерована AI)
@@ -267,6 +278,8 @@ model TenantTheme {
   createdAt     DateTime @default(now())
 
   activeForTenant Tenant? @relation("ActiveTheme") // зворотний бік Tenant.activeThemeId
+
+  @@index([tenantId])
 }
 
 // Сесія "спільного кошика" для столика
@@ -287,6 +300,8 @@ model CartSession {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([tableId, isActive])
 }
 
 // Конкретна страва, яку хтось додав у спільний кошик
@@ -312,6 +327,9 @@ model CartItem {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([cartSessionId])
+  @@index([menuItemId])
 }
 
 model Order {
@@ -335,6 +353,10 @@ model Order {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, status])
+  @@index([tableId])
 }
 
 model OrderItem {
@@ -364,6 +386,10 @@ model OrderItem {
   lockedBySessionId    String? // Хто саме заблокував цю позицію
   paymentTransaction   PaymentTransaction? @relation(fields: [paymentTransactionId], references: [id], onDelete: SetNull)
   paymentTransactionId String?
+
+  @@index([orderId])
+  @@index([menuItemId])
+  @@index([paymentTransactionId])
 }
 
 model PaymentTransaction {
@@ -415,6 +441,8 @@ model HappyHourRule {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
 }
 
 model Feedback {
@@ -429,6 +457,9 @@ model Feedback {
   aiSummaryBatch String? // ID нічного AI-резюме (Pro)
   status         FeedbackStatus @default(published)
   createdAt      DateTime       @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([orderId])
 }
 
 model FeedbackDigest {

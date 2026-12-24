@@ -15,10 +15,6 @@ type HappyHourBannerProps = {
  * Адаптований: на мобільних приховує назву і залишає лише таймер, щоб не ламати хедер.
  */
 export function HappyHourBanner({ rules }: HappyHourBannerProps) {
-    if (rules.length === 0) return null;
-
-    const primary = rules[0];
-
     const [mounted, setMounted] = useState(false);
     const [now, setNow] = useState(() => Date.now());
 
@@ -27,6 +23,9 @@ export function HappyHourBanner({ rules }: HappyHourBannerProps) {
         const id = window.setInterval(() => setNow(Date.now()), 1000);
         return () => window.clearInterval(id);
     }, []);
+
+    const primary = rules[0];
+    if (!primary) return null;
 
     const msLeft = mounted ? Math.max(0, primary.endsAtMs - now) : Math.max(0, primary.endsAtMs - Date.now());
 
