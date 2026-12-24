@@ -6,10 +6,9 @@ import { ArrowRight } from 'lucide-react';
 
 import { display, body, mono } from '@/shared/lib/fonts';
 import { EASE, fadeUp, stagger } from '@/shared/config/animations';
-import { HERO_METRICS } from '../../config/landing-data';
+import { HERO_FACTS } from '../../config/landing-data';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
 import { MagneticButton } from '../ui/MagneticButton';
-import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { LightningWithSparks } from '../ui/LightningWithSparks';
 import { PhoneDemo } from '../demo/PhoneDemo';
 
@@ -17,12 +16,6 @@ export function HeroSection() {
     const t = useTranslations('landing');
 
     const heroLines = [t('heroLine1'), t('heroLine2')];
-
-    const metricLabels: Record<number, string> = {
-        0: t('avgCheck'),
-        1: t('tableTurnover'),
-        2: t('paymentSpeed'),
-    };
 
     return (
         <section className="relative overflow-hidden">
@@ -88,14 +81,14 @@ export function HeroSection() {
                     <motion.div
                         variants={fadeUp}
                         className="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-[#E7E5E0] pt-6 dark:border-[#232327]">
-                        {HERO_METRICS.map((m, i) => (
-                            <div key={i}>
+                        {HERO_FACTS.map((fact) => (
+                            <div key={fact.labelKey}>
                                 <div className={`${display.className} text-[22px] font-bold`}>
-                                    <AnimatedNumber value={m.value} prefix={m.prefix} suffix={m.suffix} />
+                                    {fact.value}
                                 </div>
                                 <div
                                     className={`${mono.className} mt-1 text-[10.5px] uppercase tracking-wider text-[#6B6A65]/70 dark:text-[#94938D]/70`}>
-                                    {metricLabels[i] ?? m.label}
+                                    {t(fact.labelKey)}
                                 </div>
                             </div>
                         ))}

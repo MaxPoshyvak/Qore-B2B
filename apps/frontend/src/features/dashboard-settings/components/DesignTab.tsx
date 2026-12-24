@@ -1010,7 +1010,7 @@ export function DesignTab({ slug, initialData }: DesignTabProps) {
                                                 <span
                                                     style={{ color: currentPalette.textPrimary }}
                                                     className="text-[10px] font-medium">
-                                                    Reviews (4.9)
+                                                    Reviews
                                                 </span>
                                             </div>
                                         </div>
