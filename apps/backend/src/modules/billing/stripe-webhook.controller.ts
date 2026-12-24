@@ -53,7 +53,7 @@ export class StripeWebhookController {
             return this.billingService.handleWebhook(req.rawBody, signature);
         }
 
-        if (event.type === 'checkout.session.expired') {
+        if (event.type.startsWith('checkout.session.')) {
             return this.paymentsService.handleWebhook(req.rawBody, signature);
         }
 

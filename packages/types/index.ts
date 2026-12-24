@@ -5,6 +5,7 @@ export * from './common';
 export * from './helpers';
 export * from './media';
 export * from './menu';
+export * from './money';
 export * from './tables';
 export * from './cart';
 export * from './tenant';

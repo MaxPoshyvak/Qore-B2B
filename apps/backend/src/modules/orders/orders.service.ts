@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { OrderStatus, PaymentStatus, Prisma } from '@my-app/database';
 import { PrismaService } from 'src/modules/prisma/prisma.service';
 import {
@@ -9,6 +9,7 @@ import {
     PublicOrderResponse,
     UpdateOrderStatusDto,
     parseSelectedModifiers,
+    roundMoney,
     sumModifierAdjustments,
     type SelectedModifier,
 } from '@my-app/types';
@@ -68,7 +69,11 @@ export class OrdersService {
 
         // Динамічно застосовуємо активні знижки Happy Hour до кожної позиції.
         // Ціни зберігаються як `priceAtOrder`, а підсумок — з урахуванням знижки.
-        const activeRules = await this.happyHour.getActiveRulesForTenant(tenantId);
+        const [activeRules, settings] = await Promise.all([
+            this.happyHour.getActiveRulesForTenant(tenantId),
+            this.prisma.tenantSettings.findUnique({ where: { tenantId }, select: { currency: true } }),
+        ]);
+        const currency = settings?.currency ?? 'USD';
 
         /*
          * Ціноутворення виконується ВИКЛЮЧНО на сервері.
@@ -78,7 +83,8 @@ export class OrdersService {
          *   2) перечитуємо надбавки обраних опцій з `ModifierOption` за їх ID
          *      (знімок у кошику — лише кеш; джерело істини завжди БД);
          *   3) Subtotal = base + Σ adjustments;
-         *   4) Happy Hour застосовуємо до SUBTOTAL, а не до базової ціни.
+         *   4) Happy Hour застосовуємо до SUBTOTAL, а не до базової ціни;
+         *   5) ціну одиниці округлюємо до копійки, щоб чек збігався зі Stripe.
          */
         const pricedItems = await Promise.all(
             session.items.map(async (item) => {
@@ -88,7 +94,7 @@ export class OrdersService {
                 const basePrice = item.menuItem ? Number(item.menuItem.price) : 0;
                 const subtotal = (Number.isFinite(basePrice) ? basePrice : 0) + sumModifierAdjustments(modifiers);
                 const unitPrice = item.menuItem
-                    ? this.applyHappyHourToSubtotal(item.menuItem, subtotal, activeRules)
+                    ? roundMoney(this.applyHappyHourToSubtotal(item.menuItem, subtotal, activeRules), currency)
                     : 0;
 
                 return {
@@ -102,11 +108,36 @@ export class OrdersService {
             }),
         );
 
-        const totalAmount = pricedItems.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+        const totalAmount = roundMoney(
+            pricedItems.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0),
+            currency,
+        );
 
         const pickupAt = dto.pickupTime ? this.toPickupDateTime(dto.pickupTime) : null;
 
         const order = await this.prisma.$transaction(async (tx) => {
+            // Only one request can flip the session to closed, so a cart becomes exactly one order.
+            const claimed = await tx.cartSession.updateMany({
+                where: { id: session.id, isActive: true },
+                data: { isActive: false },
+            });
+            if (claimed.count === 0) {
+                throw new BadRequestException('This cart session has already been closed');
+            }
+
+            // Prices were calculated from an earlier read: never drop or miscount a late change.
+            const currentItems = await tx.cartItem.findMany({
+                where: { cartSessionId: session.id },
+                select: { id: true, quantity: true },
+            });
+            const pricedQuantities = new Map(session.items.map((item) => [item.id, item.quantity]));
+            const isUnchanged =
+                currentItems.length === session.items.length &&
+                currentItems.every((item) => pricedQuantities.get(item.id) === item.quantity);
+            if (!isUnchanged) {
+                throw new ConflictException('The cart has just changed. Please review it and try again.');
+            }
+
             const created = await tx.order.create({
                 data: {
                     tenantId,
@@ -130,11 +161,6 @@ export class OrdersService {
                     },
                 },
                 include: { items: { include: { menuItem: true } }, table: true },
-            });
-
-            await tx.cartSession.update({
-                where: { id: session.id },
-                data: { isActive: false },
             });
 
             return created;

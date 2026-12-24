@@ -26,6 +26,16 @@ export class BillingService {
     });
   }
 
+  private isPaidUp(subscription: Stripe.Subscription): boolean {
+    return subscription.status === 'active' || subscription.status === 'trialing';
+  }
+
+  /** The plan follows the price being paid, not checkout metadata that may be outdated. */
+  private resolvePlan(subscription: Stripe.Subscription): SubscriptionPlan | undefined {
+    const priceId = subscription.items?.data?.[0]?.price?.id;
+    return priceId ? (this.PRICE_TO_PLAN[priceId] as SubscriptionPlan | undefined) : undefined;
+  }
+
   async createCheckoutSession(
     tenantId: string,
     plan: 'pro' | 'business',
@@ -178,17 +188,27 @@ export class BillingService {
       throw new BadRequestException('Session does not belong to this venue');
     }
 
-    if (session.status !== 'complete' && session.payment_status !== 'paid') {
+    if (session.status !== 'complete' || !session.subscription) {
       throw new BadRequestException('Session is not completed or paid');
     }
 
-    const plan = (session.metadata?.plan as SubscriptionPlan) || 'pro';
     const subscription =
-      typeof session.subscription === 'object' && session.subscription
+      typeof session.subscription === 'object'
         ? (session.subscription as Stripe.Subscription)
-        : await this.stripe.subscriptions.retrieve(session.subscription as string);
+        : await this.stripe.subscriptions.retrieve(session.subscription);
+
+    // A completed checkout stays "complete" forever, so an old session id must not bring back
+    // a cancelled subscription: only the subscription itself says what is paid for now.
+    if (!this.isPaidUp(subscription)) {
+      throw new BadRequestException('This subscription is no longer active');
+    }
 
     const priceId = subscription.items?.data?.[0]?.price?.id;
+    const plan = this.resolvePlan(subscription);
+    if (!plan) {
+      throw new BadRequestException('Unknown subscription plan');
+    }
+
     const periodEnd =
       subscription.items?.data?.[0]?.current_period_end ?? (subscription as any).current_period_end;
 
@@ -239,12 +259,19 @@ export class BillingService {
 
           const subscription = await this.stripe.subscriptions.retrieve(session.subscription as string);
 
+          // Stripe can deliver an event late, after the subscription has already ended.
+          const activePlan = this.resolvePlan(subscription);
+          if (!this.isPaidUp(subscription) || !activePlan) {
+            this.logger.warn(`Ignoring checkout ${session.id}: subscription is ${subscription.status}`);
+            break;
+          }
+
           const periodEnd = subscription.items?.data?.[0]?.current_period_end ?? (subscription as any).current_period_end;
 
           await this.prisma.tenant.update({
             where: { id: tenantId },
             data: {
-              subscriptionPlan: plan,
+              subscriptionPlan: activePlan,
               stripeSubscriptionId: subscription.id,
               stripeCustomerId: session.customer as string,
               stripePriceId: subscription.items.data[0].price.id,
@@ -270,6 +297,20 @@ export class BillingService {
             subscription.items?.data?.[0]?.current_period_end ??
             (subscription as any).current_period_end;
 
+          // Unpaid for good: drop to free. A later payment restores the plan through this same event.
+          if (['canceled', 'unpaid', 'incomplete_expired'].includes(subscription.status)) {
+            await this.prisma.tenant.update({
+              where: { id: tenant.id },
+              data: {
+                subscriptionPlan: 'free',
+                stripePriceId: null,
+                subscriptionStatus: 'canceled',
+                subscriptionExpiresAt: null,
+              },
+            });
+            break;
+          }
+
           let status = 'active';
           if (subscription.cancel_at_period_end) {
             status = 'canceling';
@@ -277,8 +318,6 @@ export class BillingService {
             status = 'active';
           } else if (subscription.status === 'past_due') {
             status = 'past_due';
-          } else if (subscription.status === 'canceled' || subscription.status === 'unpaid') {
-            status = 'canceled';
           }
 
           await this.prisma.tenant.update({

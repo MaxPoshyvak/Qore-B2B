@@ -1,5 +1,5 @@
 import type { CartItemResponse, SelectedModifier } from '@my-app/types';
-import { parseSelectedModifiers, sumModifierAdjustments } from '@my-app/types';
+import { parseSelectedModifiers, roundMoney, sumModifierAdjustments } from '@my-app/types';
 
 import { pickBestDiscountForSubtotal, type ActiveHappyHourRule } from '../hooks/usePublicHappyHour';
 
@@ -46,7 +46,7 @@ export function priceCartLine(
     const subtotal = safeBase + sumModifierAdjustments(modifiers);
 
     const best = pickBestDiscountForSubtotal(menuItem, activeHappyHourRules, subtotal);
-    const unitPrice = best ? best.finalPrice : subtotal;
+    const unitPrice = roundMoney(best ? best.finalPrice : subtotal);
 
     return {
         subtotal,

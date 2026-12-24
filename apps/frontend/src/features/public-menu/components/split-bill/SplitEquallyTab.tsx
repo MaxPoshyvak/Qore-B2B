@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2, Minus, Plus, Users } from 'lucide-react';
+import { calculateEqualShare } from '@my-app/types';
 import { formatPrice } from '@/shared/lib/utils';
 import { TipSelector } from '../TipSelector';
 import { useCreateEqualSplit } from '../../hooks/useOrderPayment';
@@ -30,9 +31,8 @@ export function SplitEquallyTab({
 
     const equalSplitMutation = useCreateEqualSplit(orderId);
 
-    // Calculate exact share per guest
-    const rawShare = Math.round((totalAmount / totalParts) * 100) / 100;
-    const shareAmount = Math.min(remainingAmount, rawShare);
+    // Same formula as the server: the last payer also covers the rounding leftover
+    const shareAmount = calculateEqualShare(totalAmount, remainingAmount, totalParts, currency);
     const totalToCharge = shareAmount + tipAmount;
 
     function handlePay() {

@@ -239,6 +239,9 @@ export class CartService {
         if (!session) {
             throw new NotFoundException('Cart session not found');
         }
+        if (!session.isActive) {
+            throw new BadRequestException('This cart session has already been closed');
+        }
         const updated = await this.applyAddItem(session, dto);
         return { success: true, data: updated };
     }
@@ -301,41 +304,52 @@ export class CartService {
             return { success: true, data: session };
         }
 
-        const confirmed = session.confirmedGuests ?? [];
-        const isNowConfirmed = !confirmed.includes(guestSessionId);
+        // Guests often confirm at the same moment, so the list is changed under a row lock:
+        // a plain read-then-write would drop some confirmations.
+        const isEveryoneReady = await this.prisma.$transaction(async (tx) => {
+            const [locked] = await tx.$queryRaw<{ isActive: boolean; confirmedGuests: string[] | null }[]>`
+                SELECT "isActive", "confirmedGuests" FROM "CartSession" WHERE "id" = ${session.id} FOR UPDATE
+            `;
+            if (!locked?.isActive) return false;
 
-        const confirmedGuests = isNowConfirmed
-            ? [...confirmed, guestSessionId]
-            : confirmed.filter((id) => id !== guestSessionId);
+            const confirmed = locked.confirmedGuests ?? [];
+            const isNowConfirmed = !confirmed.includes(guestSessionId);
+            const confirmedGuests = isNowConfirmed
+                ? [...confirmed, guestSessionId]
+                : confirmed.filter((id) => id !== guestSessionId);
 
-        // Completion check only when a guest *adds* their confirmation.
-        let isActive = true;
+            await tx.cartSession.update({ where: { id: session.id }, data: { confirmedGuests } });
+
+            // Completion check only when a guest *adds* their confirmation.
+            if (!isNowConfirmed) return false;
+
+            const items = await tx.cartItem.findMany({
+                where: { cartSessionId: session.id },
+                select: { guestSessionId: true },
+            });
+            return items.length > 0 && items.every((item) => confirmedGuests.includes(item.guestSessionId));
+        });
+
         // `id` створеного замовлення — щоб фронтенд міг перенаправити гостя
         // на `/[slug]/order/[id]`. `null`, якщо цей тап ще не «закрив» замовлення.
         let createdOrderId: string | null = null;
-        if (isNowConfirmed) {
-            const distinctGuests = Array.from(new Set(session.items.map((i) => i.guestSessionId)));
-            const everyoneReady = distinctGuests.length > 0 && distinctGuests.every((g) => confirmedGuests.includes(g));
-            if (everyoneReady && session.tableId) {
-                isActive = false;
-                // A CartSession has no direct `tenantId` — resolve it via its table.
-                const table = await this.prisma.table.findUnique({
-                    where: { id: session.tableId },
-                    select: { tenantId: true },
-                });
-                if (!table) {
-                    throw new NotFoundException('Table not found');
-                }
-                const createdOrder = await this.orderService.createOrderFromCart({
-                    cartSessionId: session.id,
-                });
+        if (isEveryoneReady) {
+            try {
+                const createdOrder = await this.orderService.createOrderFromCart({ cartSessionId: session.id });
                 createdOrderId = createdOrder.id;
+            } catch (error) {
+                // Take the confirmation back, so the guest can fix the cart and confirm again.
+                await this.prisma.$executeRaw`
+                    UPDATE "CartSession"
+                    SET "confirmedGuests" = array_remove("confirmedGuests", ${guestSessionId})
+                    WHERE "id" = ${session.id} AND "isActive" = true
+                `;
+                throw error;
             }
         }
 
-        const updated = await this.prisma.cartSession.update({
+        const updated = await this.prisma.cartSession.findUniqueOrThrow({
             where: { id: session.id },
-            data: { confirmedGuests, isActive },
             include: { items: { include: { menuItem: true } } },
         });
 
