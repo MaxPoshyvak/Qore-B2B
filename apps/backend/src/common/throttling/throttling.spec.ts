@@ -5,6 +5,7 @@ import { APP_GUARD, NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AccountThrottle, THROTTLER_OPTIONS } from './throttling';
+import { SETUP_TIMEOUT_MS } from '../../../test/setup-timeout';
 
 @Controller()
 class LoginController {
@@ -31,7 +32,7 @@ describe('sign-in rate limit behind one proxy', () => {
         app.set('trust proxy', 1);
         await app.listen(0, '127.0.0.1');
         url = `http://127.0.0.1:${app.getHttpServer().address().port}/login`;
-    });
+    }, SETUP_TIMEOUT_MS);
 
     afterAll(() => app.close());
 
