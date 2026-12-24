@@ -4,16 +4,13 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
     Search,
-    X,
-    Filter,
-    Calendar,
-    CheckCircle2,
+    X, CheckCircle2,
     Clock,
     XCircle,
     Eye,
     Loader2,
     ShoppingBag,
-    Utensils,
+    Utensils
 } from 'lucide-react';
 import {
     addDays,
@@ -23,7 +20,7 @@ import {
     type OrderResponse,
     type OrderStatusType,
 } from '@my-app/types';
-import { display, mono } from '@/shared/lib/fonts';
+import { mono } from '@/shared/lib/fonts';
 import { cn } from '@/shared/lib/utils';
 import { formatVenueDateTime } from '@/shared/lib/venue-time';
 import { useOrderHistory } from '../hooks/useOrders';

@@ -66,6 +66,8 @@ jobs:
               working-directory: apps/frontend
             - run: bun run typecheck
               working-directory: apps/frontend
+            - run: bun run test
+              working-directory: apps/frontend
 
     dependencies:
         runs-on: ubuntu-latest

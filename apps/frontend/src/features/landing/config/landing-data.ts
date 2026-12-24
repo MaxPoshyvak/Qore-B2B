@@ -13,17 +13,6 @@ import {
 import type { ElementType } from 'react';
 
 /* ------------------------------------------------------------------ */
-/*  Navigation                                                         */
-/* ------------------------------------------------------------------ */
-
-export const NAV_LINKS: { href: string; label: string }[] = [
-    { href: '/#features', label: 'Features' },
-    { href: '/#how', label: 'How it works' },
-    { href: '/#ai', label: 'AI' },
-    { href: '/#pricing', label: 'Pricing' },
-];
-
-/* ------------------------------------------------------------------ */
 /*  Hero metrics                                                       */
 /* ------------------------------------------------------------------ */
 
@@ -38,24 +27,6 @@ export const HERO_METRICS: HeroMetric[] = [
     { value: 28, prefix: '+', suffix: '%', label: 'Average check lift' },
     { value: 3, suffix: 'x', label: 'Faster table turnover' },
     { value: 15, prefix: '<', suffix: 's', label: 'Instant bill payment' },
-];
-
-/* ------------------------------------------------------------------ */
-/*  Comparison                                                         */
-/* ------------------------------------------------------------------ */
-
-export const COMPARISON_TYPICAL: string[] = [
-    "Static PDF that's hard to update from a phone",
-    'Slow to load on weak in-house Wi-Fi',
-    'Every guest has their own separate cart',
-    'The server splits the bill by hand',
-];
-
-export const COMPARISON_QORE: string[] = [
-    'Server-rendered, ready in under a second',
-    'One shared table cart, updated in real time',
-    'Guests split the bill themselves — evenly or by item',
-    'Menu is edited in the dashboard and updates instantly',
 ];
 
 /* ------------------------------------------------------------------ */
@@ -151,42 +122,6 @@ export const AI_PILLS: AiPill[] = [
 ];
 
 /* ------------------------------------------------------------------ */
-/*  Split bill benefits                                                */
-/* ------------------------------------------------------------------ */
-
-export const SPLIT_BENEFITS: string[] = [
-    'Every item remembers who ordered it',
-    'Pay just your share or split evenly',
-    'Lock items before paying — no race conditions',
-];
-
-/* ------------------------------------------------------------------ */
-/*  Pricing                                                            */
-/* ------------------------------------------------------------------ */
-
-export { PRICING_PLANS, type PricingPlan } from '@my-app/types';
-
-/* ------------------------------------------------------------------ */
-/*  Footer                                                            */
-/* ------------------------------------------------------------------ */
-
-export const FOOTER_COLUMNS: { title: string; links: string[] }[] = [
-    { title: 'Product', links: ['Features', 'How it works', 'Pricing'] },
-    { title: 'Company', links: ['About', 'Contact'] },
-    { title: 'Legal', links: ['Terms', 'Privacy'] },
-];
-
-export const FOOTER_LINK_HREF: Record<string, string> = {
-    Features: '#features',
-    'How it works': '#how',
-    Pricing: '#pricing',
-    About: '#',
-    Contact: '#',
-    Terms: '#',
-    Privacy: '#',
-};
-
-/* ------------------------------------------------------------------ */
 /*  Integrations marquee                                              */
 /* ------------------------------------------------------------------ */
 
@@ -200,56 +135,6 @@ export const INTEGRATIONS: string[] = [
     'Cloudinary',
     'Adyen',
 ];
-
-/* ------------------------------------------------------------------ */
-/*  Phone demo data                                                    */
-/* ------------------------------------------------------------------ */
-
-export const PHONE_PLAIN_ITEMS: { name: string; price: number }[] = [
-    { name: 'Cappuccino', price: 4.5 },
-    { name: 'Almond Croissant', price: 5.5 },
-    { name: 'Matcha Latte', price: 5.75 },
-    { name: 'Cheesecake', price: 6.5 },
-];
-
-export const PHONE_RICH_ITEMS: {
-    name: string;
-    desc: string;
-    price: number;
-    emoji: string;
-    gradient: string;
-}[] = [
-    {
-        name: 'Cappuccino',
-        desc: 'double shot, oat milk',
-        price: 4.5,
-        emoji: '☕',
-        gradient: 'from-amber-200 to-orange-300',
-    },
-    {
-        name: 'Croissant',
-        desc: 'fresh baked, buttery',
-        price: 5.5,
-        emoji: '🥐',
-        gradient: 'from-yellow-200 to-amber-300',
-    },
-    {
-        name: 'Matcha',
-        desc: 'ceremonial, iced',
-        price: 5.75,
-        emoji: '🍵',
-        gradient: 'from-green-200 to-emerald-300',
-    },
-    {
-        name: 'Cheesecake',
-        desc: 'NY style, berries',
-        price: 6.5,
-        emoji: '🍰',
-        gradient: 'from-pink-200 to-rose-300',
-    },
-];
-
-export const PHONE_BUTTON = { x: 50, y: 82 };
 
 /* ------------------------------------------------------------------ */
 /*  Live table ticket events                                          */

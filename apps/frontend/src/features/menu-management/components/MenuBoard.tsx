@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Search, X } from 'lucide-react';
 import { getErrorMessage, type MenuCategoryWithItemsResponse, type MenuItemResponse } from '@my-app/types';
 
@@ -10,7 +9,6 @@ import { useTranslations } from 'next-intl';
 import { useDeleteCategory, useGetCategories } from '@/entities/menu/hooks/useCategories';
 import { useDeleteMenuItem } from '@/entities/menu/hooks/useMenuItems';
 import { useGetTenantBySlug } from '@/entities/tenant/hooks/useTenants';
-import { EASE } from '@/shared/config/animations';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { cn } from '@/shared/lib/utils';
 import { CategorySection } from './CategorySection';

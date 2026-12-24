@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CheckCircle2, Clock, XCircle, ShoppingBag, Utensils, CreditCard, DollarSign } from 'lucide-react';
+import { CheckCircle2, Clock, XCircle, ShoppingBag, Utensils } from 'lucide-react';
 import { formatCurrencyPrice, type OrderResponse, type OrderStatusType } from '@my-app/types';
 import { Modal } from '@/shared/ui/Modal';
 import { display, mono } from '@/shared/lib/fonts';

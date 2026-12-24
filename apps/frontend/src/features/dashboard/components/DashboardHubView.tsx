@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowRight, Copy, Check, Plus, Store, Sparkles, LogOut } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 

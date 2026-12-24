@@ -12,7 +12,7 @@ import { display, mono } from '@/shared/lib/fonts';
 import { formatPrice } from '@/shared/lib/utils';
 import { useCartStore } from '../store/useCartStore';
 import { useSharedCart } from '../hooks/useSharedCart';
-import { usePublicHappyHour, type ActiveHappyHourRule } from '../hooks/usePublicHappyHour';
+import { usePublicHappyHour } from '../hooks/usePublicHappyHour';
 import { calculateCartTotal, priceCartLine } from '../lib/cart-pricing';
 import { useCreatePublicOrder } from '@/features/dashboard-orders/hooks/useOrders';
 

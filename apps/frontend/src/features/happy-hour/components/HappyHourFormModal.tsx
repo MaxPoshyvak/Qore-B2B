@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { motion } from 'framer-motion';
 import { Percent, DollarSign, Power } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -11,8 +10,7 @@ import {
     CreateHappyHourSchema,
     type CreateHappyHourDto,
     type HappyHourRuleResponse,
-    type MenuCategoryWithItemsResponse,
-    type UpdateHappyHourDto,
+    type MenuCategoryWithItemsResponse
 } from '@my-app/types';
 
 import { AuthInput } from '@/shared/ui/AuthInput';

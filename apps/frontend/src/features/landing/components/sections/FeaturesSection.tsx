@@ -7,7 +7,7 @@ import { display } from '@/shared/lib/fonts';
 import { fadeUp, stagger } from '@/shared/config/animations';
 import { FEATURES } from '../../config/landing-data';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
-import { Reveal } from '../ui/Reveal';
+import { Reveal } from '@/shared/ui/Reveal';
 import { FeatureCard } from '../ui/FeatureCard';
 
 export function FeaturesSection() {

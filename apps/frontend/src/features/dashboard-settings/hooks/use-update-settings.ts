@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { getErrorMessage, type UpdateTenantSettingsDto } from '@my-app/types';
 import { SettingsApi } from '../api/settings.api';
-import { toast } from '../components/Toaster';
+import { toast } from '@/shared/ui/Toaster';
 
 export const useUpdateTenantSettings = (slug: string) => {
     const queryClient = useQueryClient();

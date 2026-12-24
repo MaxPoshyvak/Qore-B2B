@@ -18,13 +18,6 @@ export const CreateFeedbackSchema = z.object({
 
 export type CreateFeedbackDto = z.infer<typeof CreateFeedbackSchema>;
 
-// Схема модерації (схвалення/повернення у прихований стан)
-export const ModerateFeedbackSchema = z.object({
-    status: z.enum(FEEDBACK_STATUSES),
-});
-
-export type ModerateFeedbackDto = z.infer<typeof ModerateFeedbackSchema>;
-
 // Публічна відповідь: лише опубліковані відгуки без службових полів
 export interface PublicFeedbackResponse {
     id: string;

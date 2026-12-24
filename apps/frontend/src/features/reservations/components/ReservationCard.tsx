@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { useTranslations } from 'next-intl';
-import { Clock, Users, User, Phone, MessageSquare, Loader2, CheckCircle2 } from 'lucide-react';
+import { Clock, Users, Phone, MessageSquare, Loader2, CheckCircle2 } from 'lucide-react';
 
 import { getZonedTime, type ReservationResponse, type ReservationStatusType } from '@my-app/types';
 import { display, mono } from '@/shared/lib/fonts';

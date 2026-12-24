@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api-client';
-import type { PublicTenantResponse, SuccessResponse } from '@my-app/types';
+import type { PublicTenantResponse } from '@my-app/types';
 
 const PUBLIC_TENANT_URL = '/tenants/public';
 

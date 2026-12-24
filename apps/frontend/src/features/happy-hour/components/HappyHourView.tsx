@@ -10,7 +10,6 @@ import { type CreateHappyHourDto, type HappyHourRuleResponse, type UpdateHappyHo
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
 import { InfoTooltip } from '@/shared/ui/Tooltip';
-import { cn } from '@/shared/lib/utils';
 import { EASE } from '@/shared/config/animations';
 import { useGetTenantBySlug } from '@/entities/tenant/hooks/useTenants';
 import { useGetCategories } from '@/entities/menu/hooks/useCategories';

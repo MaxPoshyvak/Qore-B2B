@@ -11,6 +11,7 @@ import { MenuBuilderView } from '@/features/menu-management';
 import { HappyHourView } from '@/features/happy-hour';
 import { EASE } from '@/shared/config/animations';
 import { cn } from '@/shared/lib/utils';
+import { Toaster } from '@/shared/ui/Toaster';
 
 const SECTIONS = [
     { value: 'builder', key: 'builder', icon: UtensilsCrossed },
@@ -84,6 +85,7 @@ export default function MenuManagementPage() {
                     )}
                 </motion.div>
             </AnimatePresence>
+            <Toaster />
         </div>
     );
 }

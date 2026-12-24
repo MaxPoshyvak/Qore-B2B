@@ -8,9 +8,7 @@ import { PublicNavbar } from '@/shared/ui/PublicNavbar';
 import { PublicFooter } from '@/shared/ui/PublicFooter';
 
 export function PublicShell({ children }: { children: ReactNode }) {
-    const { theme, toggle, mounted } = useTheme();
-
-    if (!mounted) return null;
+    const { theme, toggle } = useTheme();
 
     return (
         <div className={`${body.className} relative min-h-screen overflow-x-clip text-[#0A0A0C] antialiased dark:text-[#F5F4F2]`}>

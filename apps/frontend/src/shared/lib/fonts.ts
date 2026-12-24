@@ -22,11 +22,13 @@ export const body = Inter({
     display: 'swap',
 });
 
+// Fonts below are not on every first screen, so they load when the page uses them.
 export const mono = JetBrains_Mono({
     subsets: ['latin'],
     weight: ['400', '500'],
     variable: '--font-mono',
     display: 'swap',
+    preload: false,
 });
 
 export const playfair = Playfair_Display({
@@ -34,6 +36,7 @@ export const playfair = Playfair_Display({
     weight: ['500', '600', '700', '800'],
     variable: '--font-playfair',
     display: 'swap',
+    preload: false,
 });
 
 export const lora = Lora({
@@ -41,6 +44,7 @@ export const lora = Lora({
     weight: ['400', '500', '600'],
     variable: '--font-lora',
     display: 'swap',
+    preload: false,
 });
 
 export const plusJakarta = Plus_Jakarta_Sans({
@@ -48,6 +52,7 @@ export const plusJakarta = Plus_Jakarta_Sans({
     weight: ['500', '600', '700', '800'],
     variable: '--font-plus-jakarta',
     display: 'swap',
+    preload: false,
 });
 
 export const syne = Syne({
@@ -55,6 +60,7 @@ export const syne = Syne({
     weight: ['600', '700', '800'],
     variable: '--font-syne',
     display: 'swap',
+    preload: false,
 });
 
 /** Combined className to inject core font CSS custom properties onto <html> or <body> */

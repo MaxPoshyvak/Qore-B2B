@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
-import { getActiveHappyHourEnd, type HappyHourRuleResponse, type MenuItemResponse } from '@my-app/types';
+import type { HappyHourRuleResponse, MenuItemResponse } from '@my-app/types';
 
 import { PublicHappyHourApi } from '../api/public-happy-hour.api';
+import { getActiveRules, keepSameRules } from '../lib/active-rules';
 
 /**
  * Структура "правило, яке зараз діє" з додатковим полем `endsAtMs` —
@@ -129,45 +130,35 @@ type UsePublicHappyHourParams = {
 };
 
 /**
- * Головний хук: тягне правила, оцінює "які зараз активні" щосекунди
- * (через `setInterval`), і повертає список `ActiveHappyHourRule`.
- *
- * `now` оновлюється локально — це усуває мережевий джиттер і дозволяє
- * UI зворотного відліку працювати без перезапитів.
+ * Loads the rules and checks every second which are active. The component renders again
+ * only when a rule starts or ends; the countdown ticks inside `HappyHourBanner`.
  */
 export function usePublicHappyHour({ slug, enabled = true }: UsePublicHappyHourParams) {
     const query = useQuery({
         queryKey: ['public-happy-hour', slug] as const,
         queryFn: () => PublicHappyHourApi.getActiveRules(slug),
         enabled: Boolean(slug) && enabled,
-        // Кешуємо на 1 хвилину — правила змінюються рідко, а таймер
-        // і так оновлює UI щосекунди локально.
+        // Кешуємо на 1 хвилину: правила змінюються рідко.
         staleTime: 60_000,
     });
 
-    const [now, setNow] = useState<Date>(() => new Date());
-
-    const hasRules = (query.data?.length ?? 0) > 0;
+    const rules = query.data;
+    const [activeRules, setActiveRules] = useState<ActiveHappyHourRule[]>([]);
 
     useEffect(() => {
-        if (!enabled || !hasRules) return;
-        // 1-секундний тік — лише коли є правила, щоб не навантажувати CPU/батарею даремно.
-        const id = window.setInterval(() => setNow(new Date()), 1000);
-        return () => window.clearInterval(id);
-    }, [enabled, hasRules]);
+        const next = getActiveRules(rules ?? [], new Date());
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- the clock is outside of React
+        setActiveRules(next);
+        if (!enabled || !rules?.length) return;
 
-    const activeRules = useMemo<ActiveHappyHourRule[]>(() => {
-        const rules = query.data ?? [];
-        return rules.flatMap((rule) => {
-            // The same check the server uses for the bill, by the clock of the venue.
-            const end = rule.isActive ? getActiveHappyHourEnd(rule, now, rule.timeZone) : null;
-            return end ? [{ ...rule, endsAtMs: end.getTime() }] : [];
-        });
-    }, [query.data, now]);
+        const id = window.setInterval(() => {
+            setActiveRules((previous) => keepSameRules(previous, getActiveRules(rules, new Date())));
+        }, 1000);
+        return () => window.clearInterval(id);
+    }, [enabled, rules]);
 
     return {
         ...query,
         activeRules,
-        now,
     };
 }

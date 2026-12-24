@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
     Zap,
     X,
@@ -11,16 +11,8 @@ import {
     Sparkles,
     AlertCircle,
     CheckCircle2,
-    Loader2,
-    Eye,
-    Key,
-    Mail,
-    ArrowRight,
-    Utensils,
-    QrCode,
-    Send,
-    Pencil,
-    MessageCircle,
+    Loader2, Key, Send,
+    Pencil
 } from 'lucide-react';
 import Link from 'next/link';
 import { FAST_VENUE_AI_PROMPT } from '../config/fast-venue-prompt';

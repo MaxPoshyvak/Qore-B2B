@@ -7,7 +7,7 @@ import { ArrowLeft, CheckCircle2, Loader2, Mail } from 'lucide-react';
 import Link from 'next/link';
 
 import { AuthService } from '../api/auth.service';
-import { ForgotPasswordSchema, type ForgotPasswordDTO } from '@my-app/types';
+import { ForgotPasswordSchema } from '@my-app/types';
 import { display } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
 import { AuthShell } from './AuthShell';

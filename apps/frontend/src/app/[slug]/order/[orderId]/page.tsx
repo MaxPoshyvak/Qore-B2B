@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { BellRing, CheckCircle2, Clock, CookingPot, RotateCcw, Star, Store } from 'lucide-react';
 
 import { AmbientBackground } from '@/shared/ui/AmbientBackground';

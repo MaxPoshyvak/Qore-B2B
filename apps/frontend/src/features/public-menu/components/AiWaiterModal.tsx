@@ -16,10 +16,8 @@ import {
     Bot,
 } from 'lucide-react';
 import type {
-    CartSessionResponse,
-    MenuItemResponse,
-    PublicMenuResponseDTO,
-    AiWaiterRecommendedDish,
+    CartSessionResponse, PublicMenuResponseDTO,
+    AiWaiterRecommendedDish
 } from '@my-app/types';
 
 import { body, display, mono } from '@/shared/lib/fonts';

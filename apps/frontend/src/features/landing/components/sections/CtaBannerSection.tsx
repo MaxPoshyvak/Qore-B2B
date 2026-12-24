@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { display, body } from '@/shared/lib/fonts';
-import { Reveal } from '../ui/Reveal';
+import { Reveal } from '@/shared/ui/Reveal';
 import { MagneticButton } from '../ui/MagneticButton';
 
 export function CtaBannerSection() {

@@ -1,6 +1,5 @@
 'use client';
 
-import * as React from 'react';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
@@ -12,7 +11,7 @@ import { useCreateCheckoutSession, useCreatePortalSession } from '../hooks/use-b
 import { BillingApi } from '../api/billing.api';
 import { useGetTenantBySlug } from '@/entities/tenant/hooks/useTenants';
 import { UpgradeConfirmModal } from './UpgradeConfirmModal';
-import { toast } from './Toaster';
+import { toast } from '@/shared/ui/Toaster';
 
 export type BillingTabProps = {
     tenantId: string;

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, SplitSquareHorizontal, Users, UtensilsCrossed, X } from 'lucide-react';
+import { SplitSquareHorizontal, Users, UtensilsCrossed, X } from 'lucide-react';
 import { display, mono } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
 import { cn } from '@/shared/lib/utils';

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useState } from 'react';
-import { FormProvider, useForm, type FieldErrors } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -22,7 +22,7 @@ import { display } from '@/shared/lib/fonts';
 import { cn } from '@/shared/lib/utils';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
 import { useUpdateTenantSettings } from '../hooks/use-update-settings';
-import { Toaster } from './Toaster';
+import { Toaster } from '@/shared/ui/Toaster';
 import { GeneralTab } from './GeneralTab';
 import { WorkingHoursTab } from './WorkingHoursTab';
 import { StaffKdsTab } from './StaffKdsTab';
@@ -109,10 +109,6 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
         });
     };
 
-    const onError = (errors: FieldErrors<UpdateTenantSettingsDto>) => {
-        console.log('Form Validation Errors:', errors);
-    };
-
     React.useEffect(() => {
         if (isTabValue(requestedTab) && requestedTab !== tab) setTab(requestedTab);
     }, [requestedTab, tab]);
@@ -166,7 +162,7 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
 
                 <Tabs value={tab} onValueChange={changeTab}>
                     <div className="w-full">
-                        <form onSubmit={methods.handleSubmit(onSubmit, onError)}>
+                        <form onSubmit={methods.handleSubmit(onSubmit)}>
                             <div className="rounded-2xl border border-black/5 bg-card/50 p-6 shadow-sm backdrop-blur-sm dark:border-white/10">
                                 <TabsContent value="general">
                                     <GeneralTab initialCurrency={savedCurrency} />

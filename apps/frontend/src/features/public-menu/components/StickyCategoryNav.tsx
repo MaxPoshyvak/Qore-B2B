@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef } from 'react';
 import type { PublicMenuCategoryResponse } from '@my-app/types';
-import { body } from '@/shared/lib/fonts';
 
 interface StickyCategoryNavProps {
     categories: PublicMenuCategoryResponse[];

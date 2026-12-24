@@ -11,7 +11,7 @@ import { display } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
 import { cn } from '@/shared/lib/utils';
 import { TableGrid } from '@/features/dashboard-tables/components/TableGrid';
-import { Toaster } from '@/features/dashboard-tables/components/Toaster';
+import { Toaster } from '@/shared/ui/Toaster';
 import { ReservationsView } from '@/features/dashboard-reservations/components/ReservationsView';
 
 const TAB_KEYS = [
