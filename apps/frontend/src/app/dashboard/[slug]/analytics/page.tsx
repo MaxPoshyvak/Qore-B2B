@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LayoutDashboard, ShoppingBag, Users, MessageSquareHeart } from 'lucide-react';
@@ -9,8 +10,15 @@ import { display } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
 import { cn } from '@/shared/lib/utils';
 import { useGetTenantBySlug } from '@/entities/tenant/hooks/useTenants';
-import { FeedbackView, GuestsView, OverviewView, SalesView, ExportCsvDropdown } from '@/features/analytics';
+import { ExportCsvDropdown } from '@/features/analytics/components/ExportCsvDropdown';
 import { useTranslations } from 'next-intl';
+
+// Charts are heavy: each tab loads its own code when it is opened.
+const loading = () => <div className="h-72 animate-pulse rounded-[2rem] bg-white/40 dark:bg-white/5" />;
+const OverviewView = dynamic(() => import('@/features/analytics/components/OverviewView').then((m) => m.OverviewView), { ssr: false, loading });
+const SalesView = dynamic(() => import('@/features/analytics/components/SalesView').then((m) => m.SalesView), { ssr: false, loading });
+const GuestsView = dynamic(() => import('@/features/analytics/components/GuestsView').then((m) => m.GuestsView), { ssr: false, loading });
+const FeedbackView = dynamic(() => import('@/features/analytics/components/FeedbackView').then((m) => m.FeedbackView), { ssr: false, loading });
 
 const TABS = [
     { value: 'overview', labelKey: 'overview', icon: LayoutDashboard },
