@@ -7,7 +7,6 @@ import type { MenuCategoryWithItemsResponse, MenuItemResponse } from '@my-app/ty
 import { useTranslations } from 'next-intl';
 
 import { EASE } from '@/shared/config/animations';
-import { cn } from '@/shared/lib/utils';
 import { MenuItemCard } from './MenuItemCard';
 
 type CategorySectionProps = {

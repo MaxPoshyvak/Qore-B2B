@@ -9,10 +9,7 @@ import {
     Shield,
     Send,
     CheckCircle2,
-    ChevronDown,
-    Mail,
-    Clock,
-    Sparkles,
+    ChevronDown, Clock
 } from 'lucide-react';
 
 import { display, mono } from '@/shared/lib/fonts';

@@ -2,18 +2,18 @@
 
 import { UtensilsCrossed, RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { MenuItemResponse, PublicMenuCategoryResponse, PublicMenuResponseDTO } from '@my-app/types';
+import type { PublicMenuCategoryResponse, PublicMenuResponseDTO } from '@my-app/types';
 
 import dynamic from 'next/dynamic';
 import { display } from '@/shared/lib/fonts';
 import { PublicMenuItem } from './PublicMenuItem';
 import { pickBestDiscount, type ActiveHappyHourRule } from '../hooks/usePublicHappyHour';
+import { useCartStore } from '../store/useCartStore';
 
 const GuestItemModal = dynamic(
     () => import('./GuestItemModal').then((m) => m.GuestItemModal),
     { ssr: false },
 );
-import { useCartStore } from '../store/useCartStore';
 
 import { formatPrice } from '@/shared/lib/utils';
 

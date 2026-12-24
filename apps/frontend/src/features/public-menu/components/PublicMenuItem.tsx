@@ -1,13 +1,12 @@
 'use client';
 
-import { motion, type Variants } from 'framer-motion';
+import { type Variants } from 'framer-motion';
 import { UtensilsCrossed } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import type { MenuItemResponse } from '@my-app/types';
 
 import { cn, formatPrice, sanitizeImageUrl } from '@/shared/lib/utils';
-import { display } from '@/shared/lib/fonts';
 import { toStringArray } from '@/shared/lib/menu-attributes';
 import { TiltCard } from '@/shared/ui/TiltCard';
 import { useIsDesktop } from '@/shared/hooks/useIsDesktop';

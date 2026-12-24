@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { motion } from 'framer-motion';
-import { Zap, Users, ChefHat, ShieldCheck, ArrowRight, Sparkles, Coffee } from 'lucide-react';
+import { Zap, Users, ChefHat, ShieldCheck, ArrowRight, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
 import { display, mono } from '@/shared/lib/fonts';

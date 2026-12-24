@@ -7,7 +7,7 @@ import { display } from '@/shared/lib/fonts';
 import { EASE, stagger } from '@/shared/config/animations';
 import { HOW_STEPS } from '../../config/landing-data';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
-import { Reveal } from '../ui/Reveal';
+import { Reveal } from '@/shared/ui/Reveal';
 import { StepCard } from '../ui/StepCard';
 
 export function HowItWorksSection() {

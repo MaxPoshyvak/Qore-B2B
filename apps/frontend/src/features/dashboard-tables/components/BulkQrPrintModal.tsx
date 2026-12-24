@@ -1,13 +1,11 @@
 'use client';
 
-import { useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
-import { Printer, X, Sparkles } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { type Table } from '@my-app/database';
 import { Modal } from '@/shared/ui/Modal';
 import { display, mono } from '@/shared/lib/fonts';
-import { Logo } from '@/shared/ui/Logo';
 
 type BulkQrPrintModalProps = {
     open: boolean;

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Globe, ChevronDown, Check, Loader2 } from 'lucide-react';
+import { ChevronDown, Check, Loader2 } from 'lucide-react';
 import { LOCALES_CONFIG, getLocaleConfig, type Locale } from '@my-app/types';
 import { cn } from '@/shared/lib/utils';
 import { EASE } from '@/shared/config/animations';

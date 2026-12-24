@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { motion } from 'framer-motion';
-import { ShieldCheck, Lock, UserCheck, ShieldAlert, FileText, ArrowRight, Mail } from 'lucide-react';
+import { ShieldCheck, Lock, UserCheck, ArrowRight, Mail } from 'lucide-react';
 import Link from 'next/link';
 
 import { display, mono } from '@/shared/lib/fonts';

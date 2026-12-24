@@ -2,7 +2,6 @@ import { NextAuthOptions } from 'next-auth';
 import { JWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { env } from '@/env';
-import { AuthSuccessResponse } from '@my-app/types'; // Твої типи DTO
 
 // Окрема функція для запиту нового токена у NestJS
 async function refreshAccessToken(token: JWT): Promise<JWT> {

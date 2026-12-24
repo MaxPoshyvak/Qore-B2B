@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import { Info, Clock } from 'lucide-react';
+import { Info } from 'lucide-react';
 
 import { DEFAULT_TIME_ZONE, getZonedTime, type TableReservationNotice } from '@my-app/types';
 import { useTableUpcomingReservation } from '../hooks/useReservations';

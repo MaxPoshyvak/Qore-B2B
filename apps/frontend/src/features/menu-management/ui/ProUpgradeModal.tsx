@@ -1,7 +1,6 @@
 'use client';
 
 import { Modal } from '@/shared/ui/Modal';
-import { display } from '@/shared/lib/fonts';
 import { Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 

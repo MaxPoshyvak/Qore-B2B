@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { motion } from 'framer-motion';
 import { AlertCircle, Loader2 } from 'lucide-react';
 
 import {
@@ -18,7 +17,6 @@ import { Modal } from '@/shared/ui/Modal';
 import { Input } from '@/shared/ui/shadcn/Input';
 import { FormToggle } from '@/shared/ui/FormControls';
 import { PrimaryButton, SecondaryButton } from '@/shared/ui/PrimaryButton';
-import { EASE } from '@/shared/config/animations';
 
 import { useCreateTable } from '../hooks/useCreateTable';
 import { useUpdateTable } from '../hooks/useUpdateTable';

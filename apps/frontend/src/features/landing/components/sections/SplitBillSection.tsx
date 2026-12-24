@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { display } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
-import { Reveal } from '../ui/Reveal';
+import { Reveal } from '@/shared/ui/Reveal';
 import { LiveTablePanel } from '../demo/LiveTablePanel';
 
 export function SplitBillSection() {

@@ -6,7 +6,6 @@ import { ChefHat, Lock } from 'lucide-react';
 
 import { EASE } from '@/shared/config/animations';
 import { display, mono } from '@/shared/lib/fonts';
-import { useKdsStore } from '@/shared/store/useKdsStore';
 import { useTranslations } from 'next-intl';
 
 /**

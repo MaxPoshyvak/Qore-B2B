@@ -4,10 +4,9 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle2, Download, Receipt, X } from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
 import { display, mono } from '@/shared/lib/fonts';
 import { formatPrice } from '@/shared/lib/utils';
-import { EASE } from '@/shared/config/animations';
 import type { OrderBillStatusResponse } from '@my-app/types';
 
 type PaymentSuccessReceiptProps = {

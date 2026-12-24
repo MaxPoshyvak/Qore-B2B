@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { motion } from 'framer-motion';
-import { FileText, CreditCard, Sparkles, Shield, ArrowRight, Mail } from 'lucide-react';
+import { FileText, CreditCard, Sparkles, ArrowRight, Mail } from 'lucide-react';
 import Link from 'next/link';
 
 import { display, mono } from '@/shared/lib/fonts';

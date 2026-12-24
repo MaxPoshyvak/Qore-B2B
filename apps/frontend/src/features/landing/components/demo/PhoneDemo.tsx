@@ -15,10 +15,8 @@ import {
     Send,
     Loader2,
     ThumbsUp,
-    TrendingUp,
-    Bot,
-    X,
-    Wand2,
+    TrendingUp, X,
+    Wand2
 } from 'lucide-react';
 
 import { display, mono } from '@/shared/lib/fonts';

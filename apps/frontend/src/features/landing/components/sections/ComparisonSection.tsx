@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { display, mono } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
-import { Reveal } from '../ui/Reveal';
+import { Reveal } from '@/shared/ui/Reveal';
 
 export function ComparisonSection() {
     const t = useTranslations('landing.comparison');

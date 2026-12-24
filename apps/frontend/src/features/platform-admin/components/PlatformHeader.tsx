@@ -1,6 +1,6 @@
 'use client';
 
-import { Activity, LogOut, RefreshCw, Server, Zap } from 'lucide-react';
+import { LogOut, RefreshCw, Server, Zap } from 'lucide-react';
 import { Logo } from '@/shared/ui/Logo';
 
 interface PlatformHeaderProps {

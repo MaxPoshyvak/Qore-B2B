@@ -2,11 +2,10 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { motion, AnimatePresence } from 'framer-motion';
-import { CalendarDays, CalendarX, Clock } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
+import { CalendarDays, CalendarX } from 'lucide-react';
 
 import { display } from '@/shared/lib/fonts';
-import { EASE } from '@/shared/config/animations';
 import { useGetTenantBySlug } from '@/entities/tenant/hooks/useTenants';
 import { useTables } from '@/features/dashboard-tables/hooks/useTables';
 import { useTenantReservations, useUpdateReservation } from '@/features/reservations/hooks/useReservations';

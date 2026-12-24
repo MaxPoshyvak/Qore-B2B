@@ -1,6 +1,5 @@
 'use client';
 
-import { useMemo } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ChefHat, History } from 'lucide-react';
 import { useTranslations } from 'next-intl';

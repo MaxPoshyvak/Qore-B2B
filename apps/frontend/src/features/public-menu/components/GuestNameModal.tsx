@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { motion } from 'framer-motion';
 
 import { Modal } from '@/shared/ui/Modal';
 import { Input } from '@/shared/ui/shadcn/Input';

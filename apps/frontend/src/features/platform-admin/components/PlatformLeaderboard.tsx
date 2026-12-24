@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, ExternalLink, ShoppingBag, Trophy } from 'lucide-react';
+import { ExternalLink, ShoppingBag, Trophy } from 'lucide-react';
 import Link from 'next/link';
 import type { PlatformLeaderboard as PlatformLeaderboardType } from '@my-app/types';
 

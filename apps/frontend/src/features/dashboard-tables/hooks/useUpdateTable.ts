@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { type UpdateTableDto } from '@my-app/types';
 import { TablesApi } from '../api/tables.api';
-import { toast } from '../components/Toaster';
+import { toast } from '@/shared/ui/Toaster';
 
 export const useUpdateTable = (slug: string) => {
     const queryClient = useQueryClient();

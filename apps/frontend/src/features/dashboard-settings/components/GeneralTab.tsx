@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
-import { Store, Palette, MapPin, Wifi, Coins, AlertTriangle, ArrowRight } from 'lucide-react';
+import { Store, Palette, MapPin, Wifi, AlertTriangle, ArrowRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
     DEFAULT_TIME_ZONE,

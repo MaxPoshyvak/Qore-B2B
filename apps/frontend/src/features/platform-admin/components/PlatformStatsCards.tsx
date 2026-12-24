@@ -1,6 +1,6 @@
 'use client';
 
-import { Activity, DollarSign, Users, Crown, TrendingUp, Layers } from 'lucide-react';
+import { Activity, DollarSign, Users, Crown, TrendingUp } from 'lucide-react';
 import type { PlatformStatsResponse } from '@my-app/types';
 
 interface PlatformStatsCardsProps {

@@ -17,7 +17,6 @@ import { MagneticButton } from '@/shared/ui/MagneticButton';
 import { Reveal } from '@/shared/ui/Reveal';
 import { ThemeToggle } from '@/shared/ui/ThemeToggle';
 import { LanguageSwitcher } from '@/shared/ui/LanguageSwitcher';
-import { body } from '@/shared/lib/fonts';
 import { isReservedSlug, DEFAULT_THEME_CONFIG, type ThemeConfig } from '@my-app/types';
 import { useTheme } from '@/shared/hooks/useTheme';
 import { MenuNotFound } from '@/features/public-menu/components/MenuNotFound';

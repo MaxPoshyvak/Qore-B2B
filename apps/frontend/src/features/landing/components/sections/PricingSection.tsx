@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { display } from '@/shared/lib/fonts';
 import { PRICING_PLANS, type SubscriptionPlanId } from '@my-app/types';
 import { Eyebrow } from '@/shared/ui/Eyebrow';
-import { Reveal } from '../ui/Reveal';
+import { Reveal } from '@/shared/ui/Reveal';
 import { PricingCard } from '@/shared/ui/PricingCard';
 
 export function PricingSection() {

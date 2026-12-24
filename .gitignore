@@ -13,3 +13,6 @@ DESIGN_SYSTEM.md
 .env*
 !.env.example
 !*.env.example
+
+# macOS
+.DS_Store
