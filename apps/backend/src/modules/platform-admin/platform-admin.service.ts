@@ -13,6 +13,7 @@ import {
     type PlatformStatsResponse,
     type FastVenueResultDTO,
     isReservedSlug,
+    normalizeWorkingHours,
     THEME_PRESETS,
     DEFAULT_THEME_CONFIG,
 } from '@my-app/types';
@@ -406,7 +407,8 @@ export class PlatformAdminService {
                             instagramUrl: dto.venue.instagramUrl || null,
                             wifiSsid: dto.venue.wifiSsid || null,
                             wifiPassword: dto.venue.wifiPassword || null,
-                            workingHours: (dto.venue.workingHours || {}) as Prisma.InputJsonValue,
+                            timezone: dto.venue.timezone,
+                            workingHours: normalizeWorkingHours(dto.venue.workingHours) as Prisma.InputJsonValue,
                         },
                     },
                 },

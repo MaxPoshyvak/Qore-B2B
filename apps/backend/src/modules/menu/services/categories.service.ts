@@ -1,8 +1,9 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/modules/prisma/prisma.service';
 import { UpsellCacheService } from 'src/modules/ai/services/upsell-cache.service';
-import { SuccessResponse } from '@my-app/types';
+import { DEFAULT_TIME_ZONE, SuccessResponse } from '@my-app/types';
 import { MenuCategory } from '@my-app/database';
+import { unlinkFromHappyHours } from './unlink-from-happy-hours';
 import type { CreateCategoryDTO, PublicMenuResponseDTO, UpdateCategoryDTO } from '@my-app/types';
 
 @Injectable()
@@ -49,10 +50,11 @@ export class CategoriesService {
         await this.assertOwnsTenant(tenantId, userId);
 
         const result = await this.prisma.menuCategory.findMany({
-            where: { tenantId },
+            where: { tenantId, deletedAt: null },
             orderBy: { sortOrder: 'asc' },
             include: {
                 items: {
+                    where: { deletedAt: null },
                     orderBy: { sortOrder: 'asc' },
                     // Модифікатори потрібні дашборду, щоб форма редагування
                     // страви була одразу заповнена наявними групами.
@@ -71,7 +73,7 @@ export class CategoriesService {
 
     async updateCategory(id: string, dto: UpdateCategoryDTO, userId: string): Promise<SuccessResponse<MenuCategory>> {
         const existing = await this.prisma.menuCategory.findUnique({
-            where: { id },
+            where: { id, deletedAt: null },
             select: { tenantId: true },
         });
         if (!existing) throw new NotFoundException('Category not found');
@@ -89,14 +91,14 @@ export class CategoriesService {
 
     async deleteCategory(id: string, userId: string): Promise<SuccessResponse<MenuCategory>> {
         const existing = await this.prisma.menuCategory.findUnique({
-            where: { id },
+            where: { id, deletedAt: null },
             select: { tenantId: true },
         });
         if (!existing) throw new NotFoundException('Category not found');
         await this.assertOwnsTenant(existing.tenantId, userId);
 
         const itemsCount = await this.prisma.menuItem.count({
-            where: { categoryId: id },
+            where: { categoryId: id, deletedAt: null },
         });
         if (itemsCount > 0) {
             throw new BadRequestException(
@@ -104,7 +106,16 @@ export class CategoriesService {
             );
         }
 
-        const result = await this.prisma.menuCategory.delete({ where: { id } });
+        const result = await this.prisma.$transaction(async (tx) => {
+            await unlinkFromHappyHours(tx, { categoryId: id });
+
+            // Dishes kept for past orders still need their category.
+            const removedDish = await tx.menuItem.findFirst({ where: { categoryId: id }, select: { id: true } });
+            if (removedDish) {
+                return tx.menuCategory.update({ where: { id }, data: { deletedAt: new Date(), isActive: false } });
+            }
+            return tx.menuCategory.delete({ where: { id } });
+        });
 
         await this.invalidateTenantUpsellCache(existing.tenantId);
 
@@ -134,12 +145,12 @@ export class CategoriesService {
         // Усі категорії та позиції повертаються гостю незалежно від `isActive`:
         // неактивні страви фронтенд покаже як "Sold out", а не сховає.
         const categories = await this.prisma.menuCategory.findMany({
-            where: { tenantId: tenant.id },
+            where: { tenantId: tenant.id, deletedAt: null },
             orderBy: { sortOrder: 'asc' },
             include: {
                 items: {
                     // Never show a dish another venue managed to attach to this category.
-                    where: { tenantId: tenant.id },
+                    where: { tenantId: tenant.id, deletedAt: null },
                     orderBy: { sortOrder: 'asc' },
                     // Модифікатори потрібні гостю, щоб зібрати страву у
                     // GuestItemModal (розмір, топінги тощо) перед додаванням.
@@ -164,6 +175,7 @@ export class CategoriesService {
                 coverUrl: tenant.settings?.coverUrl ?? null,
                 currency: tenant.settings?.currency ?? 'USD',
                 workingHours: tenant.settings?.workingHours ?? undefined,
+                timezone: tenant.settings?.timezone ?? DEFAULT_TIME_ZONE,
                 subscriptionPlan: tenant.subscriptionPlan,
                 activeTheme: tenant.activeTheme ?? null,
             },

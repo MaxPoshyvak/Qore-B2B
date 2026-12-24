@@ -8,13 +8,18 @@ import {
     CancelledReservationResponse,
     CreatedReservationResponse,
     CreateReservationDto,
+    addDays,
     DEFAULT_MAX_GUESTS_PER_RESERVATION,
+    DEFAULT_TIME_ZONE,
     findBookingPeriod,
     getBookingHours,
+    getWeekday,
+    getZonedTime,
     ReservationResponse,
     ReservationStatusType,
     TableReservationNotice,
     UpdateReservationDto,
+    zonedTimeToDate,
 } from '@my-app/types';
 
 const DEFAULT_VENUE_CAPACITY = 20;
@@ -43,12 +48,11 @@ export class ReservationsService {
             throw new NotFoundException('Venue not found');
         }
 
-        const requestedDate = this.parseDate(date);
-        if (!requestedDate) {
+        if (!this.isCalendarDate(date)) {
             throw new BadRequestException('Invalid date format. Expected YYYY-MM-DD');
         }
 
-        const hours = getBookingHours(tenant.settings?.workingHours, requestedDate.getDay());
+        const hours = getBookingHours(tenant.settings?.workingHours, getWeekday(date));
         if (!hours) {
             return [];
         }
@@ -56,16 +60,13 @@ export class ReservationsService {
         const capacity = this.getCapacity(tenant.tables);
         const step = tenant.settings?.reservationStepMinutes ?? DEFAULT_STEP_MINUTES;
 
-        const open = new Date(requestedDate);
-        open.setHours(0, hours.openMinutes, 0, 0);
-        const close = new Date(requestedDate);
-        close.setHours(0, hours.closeMinutes, 0, 0);
+        const timeZone = tenant.settings?.timezone ?? DEFAULT_TIME_ZONE;
+        const open = zonedTimeToDate(date, hours.openMinutes, timeZone);
+        const close = zonedTimeToDate(date, hours.closeMinutes, timeZone);
 
         const slots: Date[] = [];
-        const cursor = new Date(open);
-        while (cursor < close) {
-            slots.push(new Date(cursor));
-            cursor.setMinutes(cursor.getMinutes() + step);
+        for (let at = open.getTime(); at < close.getTime(); at += step * MINUTE_MS) {
+            slots.push(new Date(at));
         }
 
         const existing = await this.prisma.reservation.findMany({
@@ -89,7 +90,7 @@ export class ReservationsService {
             const remaining = Math.max(0, capacity - booked);
 
             return {
-                time: this.formatTime(slotStart),
+                time: getZonedTime(slotStart, timeZone).time,
                 available: remaining > 0,
                 remaining,
             };
@@ -122,7 +123,11 @@ export class ReservationsService {
             );
         }
 
-        const period = findBookingPeriod(tenant.settings?.workingHours, dto.reservedAt);
+        const period = findBookingPeriod(
+            tenant.settings?.workingHours,
+            reservedAt,
+            tenant.settings?.timezone ?? DEFAULT_TIME_ZONE,
+        );
         if (!period) {
             throw new BadRequestException('The venue is closed at this time. Please choose another time.');
         }
@@ -273,16 +278,8 @@ export class ReservationsService {
         return expected.length === received.length && timingSafeEqual(expected, received);
     }
 
-    private parseDate(value: string): Date | null {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-        const parsed = new Date(`${value}T00:00:00`);
-        return Number.isNaN(parsed.getTime()) ? null : parsed;
-    }
-
-    private formatTime(date: Date): string {
-        const h = String(date.getHours()).padStart(2, '0');
-        const m = String(date.getMinutes()).padStart(2, '0');
-        return `${h}:${m}`;
+    private isCalendarDate(value: string): boolean {
+        return /^\d{4}-\d{2}-\d{2}$/.test(value) && addDays(value, 0) === value;
     }
 
     private serialize(r: Reservation): ReservationResponse {

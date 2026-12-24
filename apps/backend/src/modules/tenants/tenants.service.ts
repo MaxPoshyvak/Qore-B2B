@@ -32,6 +32,7 @@ const PUBLIC_TENANT_SELECT = {
             instagramUrl: true,
             googleMapsUrl: true,
             currency: true,
+            timezone: true,
             workingHours: true,
             wifiSsid: true,
             wifiPassword: true,
@@ -93,6 +94,7 @@ export class TenantsService {
                 settings: {
                     create: {
                         workingHours: {},
+                        timezone: dto.timezone,
                     },
                 },
             },

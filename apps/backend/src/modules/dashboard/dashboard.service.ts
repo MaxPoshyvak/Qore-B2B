@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { OrderStatus, Prisma } from '@my-app/database';
+import { OrderStatus } from '@my-app/database';
 import { PrismaService } from 'src/modules/prisma/prisma.service';
-import { DashboardTodayResponse } from '@my-app/types';
+import { DashboardTodayResponse, getZonedTime } from '@my-app/types';
+import { getPeriodFilter, getVenueTimeZone } from 'src/common/venue-time';
 
 @Injectable()
 export class DashboardService {
@@ -9,18 +10,12 @@ export class DashboardService {
 
     /**
      * Швидкий зріз даних за поточну добу для головного дашборду веню.
-     * Межі доби рахуємо в UTC (як у AnalyticsService) для узгодженості агрегацій.
+     * Межі доби — за годинником закладу (як у AnalyticsService).
      */
     async getToday(tenantId: string): Promise<DashboardTodayResponse> {
-        const startOfDay = new Date();
-        startOfDay.setUTCHours(0, 0, 0, 0);
-        const endOfDay = new Date();
-        endOfDay.setUTCHours(23, 59, 59, 999);
-
-        const dateFilter: Prisma.DateTimeFilter = {
-            gte: startOfDay,
-            lte: endOfDay,
-        };
+        const timeZone = await getVenueTimeZone(this.prisma, tenantId);
+        const today = getZonedTime(new Date(), timeZone).dateKey;
+        const dateFilter = getPeriodFilter(today, today, timeZone);
 
         // 1. Виручка за день: замовлення зі статусом delivered (завершені).
         // Увага: у ТЗ згадано "completed", проте в enum OrderStatus немає такого

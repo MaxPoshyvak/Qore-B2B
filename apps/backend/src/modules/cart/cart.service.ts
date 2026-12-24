@@ -6,6 +6,7 @@ import {
     SuccessResponse,
     UpdateCartItemDto,
     buildCartItemConfigKey,
+    getModifierSelectionError,
     parseSelectedModifiers,
     type SelectedModifier,
 } from '@my-app/types';
@@ -106,34 +107,36 @@ export class CartService {
      * Клієнт надсилає ЛИШЕ ідентифікатори: назви та надбавки читаємо з
      * `ModifierOption`, тож підмінити ціну з фронтенду неможливо. Опція, що не
      * належить цій страві, — привід відхилити запит, а не тихо її проігнорувати.
+     * Обов'язкові групи та ліміти вибору теж перевіряємо тут, а не лише в меню гостя.
      */
     private async buildModifierSnapshot(
         menuItemId: string,
         optionIds: string[],
     ): Promise<SelectedModifier[]> {
-        if (optionIds.length === 0) return [];
-
         // Дедуплікація: подвійний тап по опції не має подвоювати надбавку.
         const uniqueIds = Array.from(new Set(optionIds));
 
         try {
-            const options = await this.prisma.modifierOption.findMany({
-                where: { id: { in: uniqueIds }, group: { menuItemId } },
-                include: { group: { select: { sortOrder: true } } },
+            const groups = await this.prisma.modifierGroup.findMany({
+                where: { menuItemId },
+                orderBy: { sortOrder: 'asc' },
+                include: { options: { orderBy: { sortOrder: 'asc' } } },
             });
 
+            // Стабільний порядок (група → опція), щоб знімок був детермінованим.
+            const options = groups.flatMap((group) => group.options).filter((option) => uniqueIds.includes(option.id));
             if (options.length !== uniqueIds.length) {
                 throw new BadRequestException('One or more selected options are not available for this item');
             }
 
-            // Стабільний порядок (група → опція), щоб знімок був детермінованим.
-            return options
-                .sort((a, b) => a.group.sortOrder - b.group.sortOrder || a.sortOrder - b.sortOrder)
-                .map((option) => ({
-                    id: option.id,
-                    name: option.name,
-                    priceAdjustment: Number(option.priceAdjustment),
-                }));
+            const selectionError = getModifierSelectionError(groups, uniqueIds);
+            if (selectionError) throw new BadRequestException(selectionError);
+
+            return options.map((option) => ({
+                id: option.id,
+                name: option.name,
+                priceAdjustment: Number(option.priceAdjustment),
+            }));
         } catch (error) {
             /*
              * Таблиці `ModifierOption` ще немає в БД (міграцію не накатано), але
@@ -141,7 +144,8 @@ export class CartService {
              * ламаючи весь додаток у кошик. Якщо ж опції СПРАВДІ були вибрані,
              * а таблиці немає, то це помилка інфраструктури — кидаємо далі.
              */
-            if (optionIds.length > 0 && this.isMissingModifierTable(error)) {
+            if (this.isMissingModifierTable(error)) {
+                if (optionIds.length === 0) return [];
                 throw new BadRequestException('Modifiers are temporarily unavailable, please try again later');
             }
             throw error;
@@ -163,13 +167,21 @@ export class CartService {
         // "86 list" захист: не можна додати страву, вимкнену власником.
         const menuItem = await this.prisma.menuItem.findUnique({
             where: { id: dto.menuItemId },
-            select: { isActive: true },
+            select: { isActive: true, tenantId: true, deletedAt: true },
         });
-        if (!menuItem) {
+        if (!menuItem || menuItem.deletedAt) {
             throw new NotFoundException('Menu item not found');
         }
         if (!menuItem.isActive) {
             throw new BadRequestException('This item is currently sold out');
+        }
+
+        // A takeaway cart has no table, so its first dish decides the venue.
+        const tenantId = session.tableId
+            ? (await this.prisma.table.findUnique({ where: { id: session.tableId }, select: { tenantId: true } }))?.tenantId
+            : session.items[0]?.menuItem.tenantId;
+        if (tenantId && tenantId !== menuItem.tenantId) {
+            throw new BadRequestException('This dish belongs to another venue');
         }
 
         const selectedModifiers = await this.buildModifierSnapshot(dto.menuItemId, dto.selectedOptionIds);
