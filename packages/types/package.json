@@ -2,6 +2,8 @@
     "name": "@my-app/types",
     "version": "1.0.0",
     "main": "dist/index.js",
+    "module": "index.ts",
+    "sideEffects": false,
     "types": "dist/index.d.ts",
     "type": "commonjs",
     "scripts": {
