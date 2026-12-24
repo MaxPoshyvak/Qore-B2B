@@ -90,3 +90,10 @@ export const useTableSessionStore = create<TableSessionState>()(
         },
     ),
 );
+
+/** The table scanned in this venue. A table of another venue must never be used here. */
+export const useVenueTableId = (venueSlug: string) =>
+    useTableSessionStore((s) => (s.tenantSlug === venueSlug ? s.tableId : null));
+
+export const useVenueTableName = (venueSlug: string) =>
+    useTableSessionStore((s) => (s.tenantSlug === venueSlug ? s.tableName : null));

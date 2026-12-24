@@ -180,7 +180,10 @@ export function VenueHero({ venue }: VenueHeroProps) {
                 )}
 
                 <div className="mt-4">
-                    <LiveStatusBadge workingHours={venue.settings?.workingHours} />
+                    <LiveStatusBadge
+                        workingHours={venue.settings?.workingHours}
+                        timeZone={venue.settings?.timezone}
+                    />
                 </div>
             </div>
         </section>

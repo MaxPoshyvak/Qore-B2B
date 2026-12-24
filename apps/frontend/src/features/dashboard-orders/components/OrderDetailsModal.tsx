@@ -6,12 +6,14 @@ import { formatCurrencyPrice, type OrderResponse, type OrderStatusType } from '@
 import { Modal } from '@/shared/ui/Modal';
 import { display, mono } from '@/shared/lib/fonts';
 import { cn } from '@/shared/lib/utils';
+import { formatVenueDateTime } from '@/shared/lib/venue-time';
 
 type OrderDetailsModalProps = {
     order: OrderResponse | null;
     open: boolean;
     onClose: () => void;
     currency?: string;
+    timeZone?: string;
 };
 
 const STATUS_CONFIG: Record<
@@ -25,7 +27,7 @@ const STATUS_CONFIG: Record<
     cancelled: { label: 'Cancelled', bg: 'bg-red-500/10 dark:bg-red-500/15', text: 'text-red-600 dark:text-red-400', icon: XCircle },
 };
 
-export function OrderDetailsModal({ order, open, onClose, currency = 'USD' }: OrderDetailsModalProps) {
+export function OrderDetailsModal({ order, open, onClose, currency = 'USD', timeZone }: OrderDetailsModalProps) {
     const tDetails = useTranslations('liveOrders.details');
     const tHistory = useTranslations('liveOrders.history');
     if (!order) return null;
@@ -41,7 +43,7 @@ export function OrderDetailsModal({ order, open, onClose, currency = 'USD' }: Or
         order.status === 'preparing' ? tHistory('preparing') :
         tHistory('new');
 
-    const createdFormatted = new Date(order.createdAt).toLocaleString(undefined, {
+    const createdFormatted = formatVenueDateTime(order.createdAt, timeZone, {
         month: 'short',
         day: 'numeric',
         hour: '2-digit',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,7 +19,11 @@ import {
 import {
     bookingFormSchema,
     DEFAULT_MAX_GUESTS_PER_RESERVATION,
+    DEFAULT_TIME_ZONE,
     getBookingHours,
+    getWeekday,
+    getZonedTime,
+    toZonedIsoString,
     type BookingFormValues,
     type CreatedReservationResponse,
 } from '@my-app/types';
@@ -28,9 +32,9 @@ import { display } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
 import { useGetPublicTenant } from '@/entities/tenant/hooks/useGetPublicTenant';
 import { useAvailability, useCreateReservation } from '../hooks/useReservations';
-import { generateTimeSlots, getSlotDate, toLocalIsoString } from '../lib/timeSlots';
+import { generateTimeSlots, getSlotDate } from '../lib/timeSlots';
 
-const todayString = () => toLocalIsoString(new Date()).slice(0, 10);
+const todayIn = (timeZone: string) => getZonedTime(new Date(), timeZone).dateKey;
 
 const inputClass =
     'w-full rounded-2xl border border-[#E7E5E0] bg-white/80 px-4 py-3 text-[14px] text-[#0A0A0C] outline-none backdrop-blur-2xl transition-colors placeholder:text-[#9C9B95] focus:border-[#3B82F6]/60 dark:border-white/15 dark:bg-white/[0.04] dark:text-[#F5F4F2]';
@@ -49,7 +53,7 @@ export function BookingForm({
     const { register, handleSubmit, watch, setValue, formState } = useForm<BookingFormValues>({
         resolver: zodResolver(bookingFormSchema),
         mode: 'onTouched',
-        defaultValues: { date: todayString(), time: '', guestsCount: 2, guestName: '', guestPhone: '', notes: '' },
+        defaultValues: { date: todayIn(DEFAULT_TIME_ZONE), time: '', guestsCount: 2, guestName: '', guestPhone: '', notes: '' },
     });
 
     const { errors, isSubmitting } = formState;
@@ -65,9 +69,11 @@ export function BookingForm({
     // a sensible 10:00–22:00 range when hours aren't configured).
     const workingHours = tenant?.settings?.workingHours;
     const maxGuests = tenant?.settings?.maxGuestsPerReservation ?? DEFAULT_MAX_GUESTS_PER_RESERVATION;
-    const selectedDate = date || todayString();
+    const timeZone = tenant?.settings?.timezone ?? DEFAULT_TIME_ZONE;
+    const today = todayIn(timeZone);
+    const selectedDate = date || today;
     const bookingHours = useMemo(
-        () => getBookingHours(workingHours, new Date(`${selectedDate}T00:00:00`).getDay()),
+        () => getBookingHours(workingHours, getWeekday(selectedDate)),
         [workingHours, selectedDate],
     );
     const openToday = bookingHours !== null;
@@ -76,14 +82,22 @@ export function BookingForm({
         if (!bookingHours) return [];
         const now = new Date();
         return generateTimeSlots(bookingHours, 15).filter(
-            (slotTime) => getSlotDate(selectedDate, slotTime, bookingHours) > now,
+            (slotTime) => getSlotDate(selectedDate, slotTime, bookingHours, timeZone) > now,
         );
-    }, [bookingHours, selectedDate]);
+    }, [bookingHours, selectedDate, timeZone]);
+
+    // The form opens before the venue is loaded, and it may already be another day there.
+    useEffect(() => {
+        if (!formState.dirtyFields.date) setValue('date', today);
+    }, [today, formState.dirtyFields.date, setValue]);
 
     async function onSubmit(values: BookingFormValues) {
         setApiError(null);
         if (!bookingHours) return;
-        const reservedAt = toLocalIsoString(getSlotDate(values.date, values.time, bookingHours));
+        const reservedAt = toZonedIsoString(
+            getSlotDate(values.date, values.time, bookingHours, timeZone),
+            timeZone,
+        );
         try {
             const reservation = await create.mutateAsync({
                 guestName: values.guestName,
@@ -121,7 +135,7 @@ export function BookingForm({
                             <CalendarDays size={13} /> {t('date')}
                         </span>
                     </label>
-                    <input id="date" type="date" min={todayString()} className={inputClass} {...register('date')} />
+                    <input id="date" type="date" min={today} className={inputClass} {...register('date')} />
                     {errors.date && <p className="mt-1.5 text-[12px] text-red-500">{errors.date.message}</p>}
                 </div>
 

@@ -8,6 +8,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { z } from 'zod';
 import {
+    DEFAULT_TIME_ZONE,
+    normalizeWorkingHours,
     updateTenantSettingsSchema,
     workingHoursSchema,
     type OwnerTenantResponse,
@@ -79,9 +81,10 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
         instagramUrl: settings?.instagramUrl ?? '',
         googleMapsUrl: settings?.googleMapsUrl ?? '',
         currency: settings?.currency ?? 'USD',
+        timezone: settings?.timezone ?? DEFAULT_TIME_ZONE,
         wifiSsid: settings?.wifiSsid ?? '',
         wifiPassword: settings?.wifiPassword ?? '',
-        workingHours: (settings?.workingHours as WorkingHours) ?? emptyWorkingHours(),
+        workingHours: { ...emptyWorkingHours(), ...normalizeWorkingHours(settings?.workingHours) },
         convertPrices: false,
         conversionRate: undefined,
     };
@@ -92,8 +95,12 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
         mode: 'onSubmit',
     });
 
+    const { isDirty, isSubmitting, dirtyFields } = methods.formState;
+
     const onSubmit = async (values: UpdateTenantSettingsDto) => {
-        await mutateAsync(values);
+        // Hours that were never set stay unset until the owner edits them.
+        const { workingHours, ...rest } = values;
+        await mutateAsync(dirtyFields.workingHours ? { ...rest, workingHours } : rest);
         setSavedCurrency(values.currency ?? 'USD');
         methods.reset({
             ...values,
@@ -105,8 +112,6 @@ export function SettingsForm({ slug, initialData }: SettingsFormProps) {
     const onError = (errors: FieldErrors<UpdateTenantSettingsDto>) => {
         console.log('Form Validation Errors:', errors);
     };
-
-    const { isDirty, isSubmitting } = methods.formState;
 
     React.useEffect(() => {
         if (isTabValue(requestedTab) && requestedTab !== tab) setTab(requestedTab);

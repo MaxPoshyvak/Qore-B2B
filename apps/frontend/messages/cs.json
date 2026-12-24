@@ -450,6 +450,8 @@
       "wifiPasswordPlaceholder": "••••••••",
       "currencyRegion": "Měna a region",
       "currencyRegionDesc": "Vyberte výchozí měnu pro ceny a platby.",
+      "venueTimeZone": "Časové pásmo",
+      "venueTimeZoneDesc": "Podle tohoto času se řídí otevírací doba, happy hours, rezervace a statistiky.",
       "saving": "Ukládání...",
       "hoursTitle": "Otevírací doba",
       "hoursDesc": "Aktivujte dny a nastavte čas otevření a zavření. Zavřené dny budou skryty.",

@@ -5,23 +5,24 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, CalendarDays, Users, User, Phone, RotateCcw, XCircle, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { type CreatedReservationResponse } from '@my-app/types';
+import { DEFAULT_TIME_ZONE, getZonedTime, type CreatedReservationResponse } from '@my-app/types';
 import { display, mono } from '@/shared/lib/fonts';
+import { formatVenueDateTime } from '@/shared/lib/venue-time';
 import { EASE } from '@/shared/config/animations';
 import { useCancelReservation } from '../hooks/useReservations';
 
-function formatWhen(iso: string): string {
-    const d = new Date(iso);
-    const date = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-    const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    return `${date} · ${time}`;
+function formatWhen(iso: string, timeZone?: string): string {
+    const date = formatVenueDateTime(iso, timeZone, { weekday: 'long', month: 'long', day: 'numeric' });
+    return `${date} · ${getZonedTime(new Date(iso), timeZone ?? DEFAULT_TIME_ZONE).time}`;
 }
 
 export function ReservationConfirmation({
     reservation,
+    timeZone,
     onReset,
 }: {
     reservation: CreatedReservationResponse;
+    timeZone?: string;
     onReset: () => void;
 }) {
     const t = useTranslations('reservations');
@@ -64,7 +65,7 @@ export function ReservationConfirmation({
                 <div className="mt-6 space-y-3 rounded-2xl border border-[#E7E5E0]/80 bg-white/60 p-4 dark:border-white/10 dark:bg-white/5">
                     <div className="flex items-center gap-2.5 text-[13.5px] text-[#0A0A0C] dark:text-[#F5F4F2]">
                         <CalendarDays size={15} className="text-[#3B82F6]" />
-                        {formatWhen(reservation.reservedAt)}
+                        {formatWhen(reservation.reservedAt, timeZone)}
                     </div>
                     <div className="flex items-center gap-2.5 text-[13.5px] text-[#0A0A0C] dark:text-[#F5F4F2]">
                         <Users size={15} className="text-[#3B82F6]" />

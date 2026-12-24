@@ -20,8 +20,8 @@ const DAY_KEYS: (keyof WorkingHours)[] = [
     'sunday',
 ];
 
-const TIME_OPTIONS = Array.from({ length: 32 }, (_, i) => {
-    const hour = 8 + Math.floor(i / 2);
+const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
+    const hour = Math.floor(i / 2);
     const minute = i % 2 === 0 ? '00' : '30';
     return `${String(hour).padStart(2, '0')}:${minute}`;
 });
@@ -138,12 +138,15 @@ function TimeSelect({
                 <select
                     ref={field.ref}
                     value={(field.value as string) ?? ''}
-                    onChange={field.onChange}
+                    onChange={(e) => field.onChange(e.target.value || undefined)}
                     onBlur={field.onBlur}
                     aria-label={ariaLabel}
                     className="h-10 w-32 appearance-none rounded-xl border border-[#E7E5E0] bg-white px-3 text-sm text-[#0A0A0C] outline-none transition-colors focus:border-[#3B82F6]/60 focus:ring-2 focus:ring-[#3B82F6]/15 dark:border-[#232327] dark:bg-[#141417] dark:text-[#F5F4F2]">
                     <option value="">{placeholder}</option>
-                    {TIME_OPTIONS.map((time) => (
+                    {(TIME_OPTIONS.includes(field.value as string) || !field.value
+                        ? TIME_OPTIONS
+                        : [...TIME_OPTIONS, field.value as string].sort()
+                    ).map((time) => (
                         <option key={time} value={time}>
                             {time}
                         </option>

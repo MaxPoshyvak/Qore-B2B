@@ -11,7 +11,7 @@ import { formatPrice, sanitizeImageUrl } from '@/shared/lib/utils';
 import { EASE } from '@/shared/config/animations';
 import { display, mono } from '@/shared/lib/fonts';
 import { useCartStore } from '../store/useCartStore';
-import { useTableSessionStore } from '@/shared/store/useTableSessionStore';
+import { useTableSessionStore, useVenueTableName } from '@/shared/store/useTableSessionStore';
 import { useUpdateCartItem, useRemoveCartItem, useToggleCartReady } from '../hooks/useSharedCart';
 import { useIsDesktop } from '@/shared/hooks/useIsDesktop';
 import { type ActiveHappyHourRule } from '../hooks/usePublicHappyHour';
@@ -133,7 +133,7 @@ export function CartDrawer({
     const guestName = useCartStore((s) => s.guestName);
 
     const localSessionId = useTableSessionStore((s) => s.guestSessionId);
-    const tableName = useTableSessionStore((s) => s.tableName);
+    const tableName = useVenueTableName(resolvedVenueSlug);
 
     const updateItem = useUpdateCartItem(tableId, takeawaySessionId);
     const removeItem = useRemoveCartItem(tableId, takeawaySessionId);

@@ -8,7 +8,7 @@ import { AnimatePresence } from 'framer-motion';
 import type { PublicMenuResponseDTO } from '@my-app/types';
 import { useGetPublicMenu } from '@/entities/menu/hooks/useGetPublicMenu';
 import { AnalyticsApi } from '@/features/analytics/api/analytics.service';
-import { useTableSessionStore } from '@/shared/store/useTableSessionStore';
+import { useTableSessionStore, useVenueTableId } from '@/shared/store/useTableSessionStore';
 import { AmbientBackground } from '@/shared/ui/AmbientBackground';
 import { BaseHeader } from '@/shared/ui/BaseHeader';
 import { ThemeToggle } from '@/shared/ui/ThemeToggle';
@@ -93,13 +93,15 @@ function TableSessionInitializer({ tenantSlug }: { tenantSlug: string }) {
 }
 
 function SharedCartCoordinator({
+    venueSlug,
     tableId,
     takeawaySessionId,
 }: {
+    venueSlug: string;
     tableId: string | null;
     takeawaySessionId: string | null;
 }) {
-    const pendingCartItem = useCartStore((s) => s.pendingCartItem);
+    const pendingCartItem = useCartStore((s) => (s.venueSlug === venueSlug ? s.pendingCartItem : null));
     const guestName = useCartStore((s) => s.guestName);
     const setPendingCartItem = useCartStore((s) => s.setPendingCartItem);
     const setNameModalOpen = useCartStore((s) => s.setNameModalOpen);
@@ -170,9 +172,10 @@ export function PublicMenuClientView({ slug, initialMenu }: PublicMenuClientView
         activeHappyHourRules,
     });
 
-    const tableId = useTableSessionStore((s) => s.tableId);
+    const tableId = useVenueTableId(slug);
     const guestSessionId = useTableSessionStore((s) => s.guestSessionId);
-    const takeawaySessionId = useCartStore((s) => s.takeawaySessionId);
+    const takeawaySessionId = useCartStore((s) => (s.venueSlug === slug ? s.takeawaySessionId : null));
+    const enterVenue = useCartStore((s) => s.enterVenue);
     const setTakeawaySessionId = useCartStore((s) => s.setTakeawaySessionId);
     const isCartDrawerOpen = useCartStore((s) => s.isCartDrawerOpen);
     const isDishModalOpen = useCartStore((s) => s.isDishModalOpen);
@@ -183,6 +186,10 @@ export function PublicMenuClientView({ slug, initialMenu }: PublicMenuClientView
     const setPendingCartItem = useCartStore((s) => s.setPendingCartItem);
     const setCurrency = useCartStore((s) => s.setCurrency);
     const [isAiWaiterOpen, setIsAiWaiterOpen] = useState(false);
+
+    useEffect(() => {
+        enterVenue(slug);
+    }, [slug, enterVenue]);
 
     useEffect(() => {
         trackMenuViewOnce(slug, tableId ?? undefined);
@@ -234,7 +241,7 @@ export function PublicMenuClientView({ slug, initialMenu }: PublicMenuClientView
             </Suspense>
 
             <div className="mx-auto max-w-6xl px-4 pb-32 sm:px-6">
-                <ReservationAlert slug={slug} tableId={tableId} />
+                <ReservationAlert slug={slug} tableId={tableId} timeZone={data?.venue?.timezone} />
 
                 {isLoading ? (
                     <PublicMenuSkeleton />
@@ -272,7 +279,7 @@ export function PublicMenuClientView({ slug, initialMenu }: PublicMenuClientView
                 )}
             </div>
 
-            <SharedCartCoordinator tableId={tableId} takeawaySessionId={takeawaySessionId} />
+            <SharedCartCoordinator venueSlug={slug} tableId={tableId} takeawaySessionId={takeawaySessionId} />
             <AnimatePresence>
                 <CartBanner cart={cart} activeHappyHourRules={activeHappyHourRules} />
             </AnimatePresence>
@@ -288,7 +295,7 @@ export function PublicMenuClientView({ slug, initialMenu }: PublicMenuClientView
                     void router.push(`/${slug}/order/${orderId}`);
                 }}
             />
-            <GuestNameModal />
+            <GuestNameModal venueSlug={slug} />
             <OrderTypeModal />
             <TakeawayCheckoutModal onComplete={(orderId) => void router.push(`/${slug}/order/${orderId}`)} />
 

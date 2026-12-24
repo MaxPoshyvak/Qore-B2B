@@ -6,7 +6,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { Check, Minus, Plus, UtensilsCrossed, X } from 'lucide-react';
-import type { MenuItemResponse, ModifierGroupResponse, ModifierOptionResponse } from '@my-app/types';
+import {
+    getRequiredSelections,
+    type MenuItemResponse,
+    type ModifierGroupResponse,
+    type ModifierOptionResponse,
+} from '@my-app/types';
 
 import { EASE } from '@/shared/config/animations';
 import { body, display } from '@/shared/lib/fonts';
@@ -162,9 +167,9 @@ export function GuestItemModal({
             : `-$${bestDiscount.rule.discountValue}`
         : undefined;
 
-    // Валідація: усі групи з `minSelections > 0` мають бути заповнені.
+    // Валідація: усі обов'язкові групи мають бути заповнені.
     const unmetGroups = groups.filter(
-        (group) => group.minSelections > 0 && (selection[group.id]?.length ?? 0) < group.minSelections,
+        (group) => (selection[group.id]?.length ?? 0) < getRequiredSelections(group),
     );
     const isSoldOut = item ? !item.isActive : false;
     const canAdd = unmetGroups.length === 0 && !isSoldOut;

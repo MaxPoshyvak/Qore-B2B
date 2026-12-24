@@ -24,6 +24,7 @@ export default function LiveOrdersPage() {
     const tenant = data?.data;
     const tenantId = tenant?.id;
     const currency = tenant?.settings?.currency ?? 'USD';
+    const timeZone = tenant?.settings?.timezone;
 
     function setTab(nextTab: 'live' | 'history') {
         router.replace(`/dashboard/${resolvedSlug}/orders?section=${nextTab}`, { scroll: false });
@@ -73,7 +74,12 @@ export default function LiveOrdersPage() {
             {!isHistory ? (
                 <LiveOrdersBoard slug={resolvedSlug} tenantId={tenantId} />
             ) : (
-                <OrderHistoryView slug={resolvedSlug} tenantId={tenantId} currency={currency} />
+                <OrderHistoryView
+                    slug={resolvedSlug}
+                    tenantId={tenantId}
+                    currency={currency}
+                    timeZone={timeZone}
+                />
             )}
         </div>
     );

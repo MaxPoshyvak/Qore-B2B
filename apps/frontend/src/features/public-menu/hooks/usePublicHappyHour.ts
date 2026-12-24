@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
-import type { HappyHourRuleResponse, MenuItemResponse } from '@my-app/types';
+import { getActiveHappyHourEnd, type HappyHourRuleResponse, type MenuItemResponse } from '@my-app/types';
 
 import { PublicHappyHourApi } from '../api/public-happy-hour.api';
 
 /**
  * Структура "правило, яке зараз діє" з додатковим полем `endsAtMs` —
- * абсолютний час (epoch ms) закінчення дії на сьогодні.
+ * абсолютний час (epoch ms) закінчення дії.
  *
  * Якщо `endTime` менше за `startTime` (наприклад, 22:00 → 02:00),
  * інтервал переходить через північ — `endsAtMs` тоді вже у наступній добі.
@@ -17,71 +17,6 @@ import { PublicHappyHourApi } from '../api/public-happy-hour.api';
 export type ActiveHappyHourRule = HappyHourRuleResponse & {
     endsAtMs: number;
 };
-
-/** Допоміжна конвертація "HH:mm" → хвилини від початку доби. */
-function timeToMinutes(time: string): number {
-    const [hh, mm] = time.split(':').map((n) => Number.parseInt(n, 10));
-    return (Number.isFinite(hh) ? hh : 0) * 60 + (Number.isFinite(mm) ? mm : 0);
-}
-
-/**
- * Оцінює, чи є правило `rule` активним у момент `now` (Date).
- *
- * ВАЖЛИВО: backend зберігає час у "naive" форматі "HH:mm" без timezone.
- * Ми припускаємо, що це — локальний час закладу, тобто збігається з
- * локальним часом пристрою гостя. Це стандартна практика для B2C меню
- * (гостей зазвичай цікавить знижка саме "зараз у цьому місті").
- *
- * Якщо у майбутньому зʼявиться venue timezone — параметризуємо.
- */
-export function isRuleActiveNow(rule: HappyHourRuleResponse, now: Date): boolean {
-    if (!rule.isActive) return false;
-
-    // Date.getDay(): 0=Sun, 1=Mon, …, 6=Sat — повністю сумісне з Prisma-моделлю.
-    const today = now.getDay();
-    if (!rule.daysOfWeek.includes(today)) return false;
-
-    const start = timeToMinutes(rule.startTime);
-    const end = timeToMinutes(rule.endTime);
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-    if (start === end) return false;
-
-    // Випадок "через північ": наприклад 22:00 → 02:00.
-    if (end < start) {
-        return currentMinutes >= start || currentMinutes < end;
-    }
-
-    return currentMinutes >= start && currentMinutes < end;
-}
-
-/**
- * Обчислює `endsAtMs` для правила, що зараз діє.
- * Використовується у банері для зворотного відліку "Ends in 12m 34s".
- */
-function computeEndsAtMs(rule: HappyHourRuleResponse, now: Date): number {
-    const endMinutes = timeToMinutes(rule.endTime);
-    const startMinutes = timeToMinutes(rule.startTime);
-    const endCrossesMidnight = endMinutes < startMinutes;
-
-    const today = new Date(now);
-    today.setHours(Math.floor(endMinutes / 60), endMinutes % 60, 0, 0);
-
-    // Якщо кінець "уже сьогодні" неможливий (правило перейшло через північ і ми
-    // зараз у ранковій частині) — `endsAtMs` вже належить сьогодні.
-    if (endCrossesMidnight && now.getHours() * 60 + now.getMinutes() < endMinutes) {
-        return today.getTime();
-    }
-
-    // Стандартний випадок: кінець сьогодні ввечері.
-    if (!endCrossesMidnight) {
-        return today.getTime();
-    }
-
-    // Перехід через північ, ми зараз увечері → кінець завтра вночі.
-    today.setDate(today.getDate() + 1);
-    return today.getTime();
-}
 
 /**
  * Чи діє правило на цю позицію меню (без урахування ціни).
@@ -223,9 +158,11 @@ export function usePublicHappyHour({ slug, enabled = true }: UsePublicHappyHourP
 
     const activeRules = useMemo<ActiveHappyHourRule[]>(() => {
         const rules = query.data ?? [];
-        return rules
-            .filter((rule) => isRuleActiveNow(rule, now))
-            .map((rule) => ({ ...rule, endsAtMs: computeEndsAtMs(rule, now) }));
+        return rules.flatMap((rule) => {
+            // The same check the server uses for the bill, by the clock of the venue.
+            const end = rule.isActive ? getActiveHappyHourEnd(rule, now, rule.timeZone) : null;
+            return end ? [{ ...rule, endsAtMs: end.getTime() }] : [];
+        });
     }, [query.data, now]);
 
     return {

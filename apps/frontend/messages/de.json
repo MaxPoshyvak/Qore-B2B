@@ -450,6 +450,8 @@
       "wifiPasswordPlaceholder": "••••••••",
       "currencyRegion": "Währung & Region",
       "currencyRegionDesc": "Standardwährung für Preise und Abrechnung festlegen.",
+      "venueTimeZone": "Zeitzone",
+      "venueTimeZoneDesc": "Öffnungszeiten, Happy Hours, Reservierungen und Statistiken richten sich nach dieser Uhr.",
       "saving": "Wird gespeichert...",
       "hoursTitle": "Öffnungszeiten",
       "hoursDesc": "Aktivieren Sie Tage und Öffnungszeiten. Geschlossene Tage werden ausgeblendet.",

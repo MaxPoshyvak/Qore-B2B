@@ -55,11 +55,6 @@
       "count": 1
     }
   },
-  "src/features/dashboard-orders/components/OrderHistoryView.tsx": {
-    "react-hooks/purity": {
-      "count": 1
-    }
-  },
   "src/features/dashboard-reservations/components/ReservationsView.tsx": {
     "no-restricted-imports": {
       "count": 3
