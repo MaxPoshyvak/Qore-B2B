@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import { NestExpressApplication } from '@nestjs/platform-express';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { init } from 'hubsnag/node';
 import { AppModule } from './app.module';
 import { env } from './config/env';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -9,6 +10,15 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { HttpExceptionFilter } from 'src/common/filters/http-exception.filter';
 
 async function bootstrap() {
+    if (env.PROJECT_HUB_KEY && env.NODE_ENV === 'production') {
+        init({
+            apiKey: env.PROJECT_HUB_KEY,
+            endpoint: env.PROJECT_HUB_ENDPOINT,
+            environment: env.NODE_ENV,
+            release: env.GIT_SHA,
+        });
+    }
+
     const app = await NestFactory.create<NestExpressApplication>(AppModule, {
         rawBody: true,
     });
