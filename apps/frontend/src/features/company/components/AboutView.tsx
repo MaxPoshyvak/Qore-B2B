@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { motion } from 'framer-motion';
-import { Zap, Users, ChefHat, ShieldCheck, ArrowRight, Sparkles } from 'lucide-react';
+import { ShieldCheck, Users, ChefHat, Tag, ArrowRight, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 
 import { display, mono } from '@/shared/lib/fonts';
@@ -32,7 +32,7 @@ export function AboutView() {
 
     const pillars = [
         {
-            icon: Zap,
+            icon: ShieldCheck,
             title: t('pillar1Title'),
             desc: t('pillar1Desc'),
             color: 'from-[#3B82F6]/20 to-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA]',
@@ -50,7 +50,7 @@ export function AboutView() {
             color: 'from-[#10B981]/20 to-[#059669]/10 text-[#04916C] dark:text-[#10B981]',
         },
         {
-            icon: ShieldCheck,
+            icon: Tag,
             title: t('pillar4Title'),
             desc: t('pillar4Desc'),
             color: 'from-[#F59E0B]/20 to-[#D97706]/10 text-[#D97706] dark:text-[#FBBF24]',

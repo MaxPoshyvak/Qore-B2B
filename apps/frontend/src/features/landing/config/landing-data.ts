@@ -12,22 +12,18 @@ import {
 
 import type { ElementType } from 'react';
 
+import { SUPPORTED_LOCALES } from '@my-app/types';
+
 /* ------------------------------------------------------------------ */
-/*  Hero metrics                                                       */
+/*  Hero facts                                                         */
 /* ------------------------------------------------------------------ */
 
-export type HeroMetric = {
-    value: number;
-    prefix?: string;
-    suffix?: string;
-    label: string;
-};
-
-export const HERO_METRICS: HeroMetric[] = [
-    { value: 28, prefix: '+', suffix: '%', label: 'Average check lift' },
-    { value: 3, suffix: 'x', label: 'Faster table turnover' },
-    { value: 15, prefix: '<', suffix: 's', label: 'Instant bill payment' },
-];
+/** Facts about the product itself. Every number here must be true in the code. */
+export const HERO_FACTS = [
+    { value: SUPPORTED_LOCALES.length, labelKey: 'factLanguages' },
+    { value: 3, labelKey: 'factPayments' }, // whole bill, equal shares, own dishes
+    { value: 0, labelKey: 'factInstalls' },
+] as const;
 
 /* ------------------------------------------------------------------ */
 /*  How it works                                                       */
@@ -45,13 +41,13 @@ export const HOW_STEPS: Step[] = [
         n: '01',
         icon: QrCode,
         title: 'Scan the QR',
-        desc: 'The menu opens instantly in the browser — no app, no sign-up.',
+        desc: 'The menu opens in the browser. No app, no sign-up.',
     },
     {
         n: '02',
         icon: Users,
         title: 'Order together',
-        desc: 'Everyone at the table sees one cart and what others add, in real time.',
+        desc: 'Everyone at the table sees one cart and what others add to it.',
     },
     {
         n: '03',
@@ -94,7 +90,7 @@ export const FEATURES: Feature[] = [
     {
         icon: CircleSlash2,
         title: '86 list',
-        desc: '86 a dish from the kitchen and it disappears from every active table session instantly.',
+        desc: 'Turn a dish off in the dashboard: guests see it as sold out and cannot order it.',
     },
     {
         icon: Timer,
@@ -104,8 +100,8 @@ export const FEATURES: Feature[] = [
     },
     {
         icon: Star,
-        title: 'NPS scores',
-        desc: 'Guests rate their visit right after paying — a low score pings you on Telegram instantly.',
+        title: 'Guest reviews',
+        desc: 'Guests rate their visit with stars and a comment. The owner reads the reviews in the dashboard.',
     },
 ];
 
@@ -118,23 +114,24 @@ export type AiPill = { icon: ElementType; title: string };
 export const AI_PILLS: AiPill[] = [
     { icon: Palette, title: 'Design from a prompt' },
     { icon: TrendingUp, title: 'Upsell in cart' },
-    { icon: BarChart3, title: 'AI NPS summaries' },
+    { icon: BarChart3, title: 'AI review summaries' },
 ];
 
 /* ------------------------------------------------------------------ */
-/*  Integrations marquee                                              */
+/*  Capabilities marquee                                              */
 /* ------------------------------------------------------------------ */
 
-export const INTEGRATIONS: string[] = [
-    'Stripe',
-    'Square',
-    'Toast POS',
-    'Lightspeed',
-    'Twilio',
-    'PayPal',
-    'Cloudinary',
-    'Adyen',
-];
+/** Abilities that exist in the product, shown in the moving line under the hero. */
+export const CAPABILITIES = [
+    'qrMenu',
+    'sharedCart',
+    'splitBill',
+    'stripe',
+    'kitchen',
+    'reservations',
+    'happyHour',
+    'venueData',
+] as const;
 
 /* ------------------------------------------------------------------ */
 /*  Live table ticket events                                          */
@@ -155,7 +152,7 @@ export const TICKET_EVENTS: TicketEvent[] = [
 /* ------------------------------------------------------------------ */
 
 export const AI_DEMO: { q: string; a: string }[] = [
-    { q: 'Recommend something spicy, gluten-free', a: 'Shrimp tom yum — spicy, gluten-free, ready in 15 min.' },
-    { q: 'What pairs well with a cappuccino?', a: 'Almond croissant — ordered together 68% of the time.' },
-    { q: 'Anything meat-free and quick?', a: 'Tofu quinoa bowl — ready in 10 min, 320 cal.' },
+    { q: 'Recommend something spicy, gluten-free', a: 'Shrimp tom yum: it is spicy and has no gluten in its ingredients.' },
+    { q: 'What pairs well with a cappuccino?', a: 'An almond croissant. It is on the menu under Bakery.' },
+    { q: 'Anything without meat?', a: 'The tofu quinoa bowl has no meat.' },
 ];

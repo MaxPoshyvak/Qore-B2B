@@ -5,7 +5,7 @@ import { useTheme } from '@/shared/hooks/useTheme';
 import { AmbientBackground } from '@/shared/ui/AmbientBackground';
 import { Navbar } from './ui/Navbar';
 import { HeroSection } from './sections/HeroSection';
-import { IntegrationsMarquee } from './demo/IntegrationsMarquee';
+import { CapabilitiesMarquee } from './demo/CapabilitiesMarquee';
 import { ComparisonSection } from './sections/ComparisonSection';
 import { HowItWorksSection } from './sections/HowItWorksSection';
 import { FeaturesSection } from './sections/FeaturesSection';
@@ -47,7 +47,7 @@ export function LandingView() {
             <Navbar theme={theme} toggleTheme={toggle} />
 
             <HeroSection />
-            <IntegrationsMarquee />
+            <CapabilitiesMarquee />
             <ComparisonSection />
             <HowItWorksSection />
             <FeaturesSection />

@@ -9,7 +9,7 @@ import {
     Shield,
     Send,
     CheckCircle2,
-    ChevronDown, Clock
+    ChevronDown,
 } from 'lucide-react';
 
 import { display, mono } from '@/shared/lib/fonts';
@@ -37,7 +37,6 @@ export function ContactView() {
             title: t('cards.supportTitle'),
             email: t('cards.supportEmail'),
             desc: t('cards.supportDesc'),
-            meta: t('cards.supportMeta'),
             color: 'from-[#3B82F6]/20 to-[#2563EB]/10 text-[#2563EB] dark:text-[#60A5FA]',
         },
         {
@@ -45,7 +44,6 @@ export function ContactView() {
             title: t('cards.salesTitle'),
             email: t('cards.salesEmail'),
             desc: t('cards.salesDesc'),
-            meta: t('cards.salesMeta'),
             color: 'from-[#8B5CF6]/20 to-[#7C3AED]/10 text-[#7C3AED] dark:text-[#C4B5FD]',
         },
         {
@@ -53,7 +51,6 @@ export function ContactView() {
             title: t('cards.privacyTitle'),
             email: t('cards.privacyEmail'),
             desc: t('cards.privacyDesc'),
-            meta: t('cards.privacyMeta'),
             color: 'from-[#10B981]/20 to-[#059669]/10 text-[#04916C] dark:text-[#10B981]',
         },
     ];
@@ -137,11 +134,6 @@ export function ContactView() {
                                 <p className="mt-2 text-xs leading-relaxed text-[#6B6A65] dark:text-[#94938D]">
                                     {c.desc}
                                 </p>
-
-                                <div className="mt-auto pt-4 flex items-center gap-1.5 text-[11px] font-medium text-[#9C9B95] dark:text-[#6E6D68]">
-                                    <Clock size={12} />
-                                    <span>{c.meta}</span>
-                                </div>
                             </div>
                         );
                     })}

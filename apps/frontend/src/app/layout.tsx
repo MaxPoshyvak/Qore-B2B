@@ -25,11 +25,11 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
     title: {
-        default: 'Qore — Operating System for Modern Restaurants & Cafes',
+        default: 'Qore — QR Menu, Shared Orders & Split Bills for Restaurants',
         template: '%s | Qore',
     },
     description:
-        'All-in-one restaurant operating system: interactive QR menus, collaborative table carts, instant split payments, smart kitchen display (KDS), table reservations, and AI growth tools.',
+        'Restaurant web app: QR code menu, shared table cart, split bill with Stripe, kitchen screen, table reservations and AI helpers.',
     keywords: [
         'restaurant QR menu',
         'digital menu',
@@ -38,11 +38,10 @@ export const metadata: Metadata = {
         'kitchen display system',
         'restaurant SaaS',
         'split bill QR',
-        'HoReCa POS',
         'table reservations',
         'Qore',
     ],
-    authors: [{ name: 'Qore Technologies' }],
+    authors: [{ name: 'Qore' }],
     creator: 'Qore',
     metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://useqore.app'),
     icons: {
@@ -55,15 +54,15 @@ export const metadata: Metadata = {
         locale: 'en_US',
         url: 'https://useqore.app',
         siteName: 'Qore',
-        title: 'Qore — Operating System for Modern Restaurants & Cafes',
+        title: 'Qore — QR Menu, Shared Orders & Split Bills for Restaurants',
         description:
-            'Interactive QR menus, collaborative table carts, split bill, KDS, and table reservations for modern hospitality.',
+            'Restaurant web app: QR code menu, shared table cart, split bill with Stripe, kitchen screen, table reservations and AI helpers.',
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Qore — Operating System for Modern Restaurants & Cafes',
+        title: 'Qore — QR Menu, Shared Orders & Split Bills for Restaurants',
         description:
-            'Interactive QR menus, collaborative table carts, split bill, KDS, and table reservations for modern hospitality.',
+            'Restaurant web app: QR code menu, shared table cart, split bill with Stripe, kitchen screen, table reservations and AI helpers.',
     },
     robots: {
         index: true,

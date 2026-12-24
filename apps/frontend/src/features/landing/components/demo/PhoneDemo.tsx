@@ -781,7 +781,7 @@ function UpsellScene({ elapsedMs, t }: { elapsedMs: number; t: any }) {
 /* ===================================================================== */
 function ReviewsScene({ elapsedMs, t }: { elapsedMs: number; t: any }) {
     // Stage triggers (Duration: 8500ms)
-    // 0 - 2.8s: Rating header (4.9 Stars) & Positive 96% sentiment pill
+    // 0 - 2.8s: Header & overall mood
     // 2.8s - 5.5s: AI Summary quote & topic sentiment badges
     // 5.5s - 8.5s: Strengths list & real-time badge
     const showSummary = elapsedMs > 2200;
@@ -823,9 +823,6 @@ function ReviewsScene({ elapsedMs, t }: { elapsedMs: number; t: any }) {
                             {t('reviewsSentiment')}
                         </span>
                     </div>
-                    <span className="text-[8.5px] font-medium text-emerald-400/80">
-                        Top 5% in Region
-                    </span>
                 </div>
             </div>
 
@@ -875,7 +872,7 @@ function ReviewsScene({ elapsedMs, t }: { elapsedMs: number; t: any }) {
 
             {/* Footer Live Badge */}
             <div className="rounded-xl border border-white/5 bg-black/40 p-2 text-center text-[8.5px] text-white/40">
-                <span>Auto-summarized from Google, TripAdvisor & QR Reviews</span>
+                <span>{t('reviewsSource')}</span>
             </div>
         </motion.div>
     );

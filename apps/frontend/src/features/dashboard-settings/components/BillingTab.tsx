@@ -72,7 +72,6 @@ export function BillingTab({
                 tPricing('businessFeature3'),
                 tPricing('businessFeature4'),
                 tPricing('businessFeature5'),
-                tPricing('businessFeature6'),
             ],
         },
     };

@@ -65,7 +65,7 @@ Analyze all the provided images and extract complete venue details, cover photo,
      * A genuine, warm compliment about something specific (their interior vibe, signature dishes, specialty roastery beans, aesthetic, neighborhood, or street).
      * The friction observed: guests on mobile having to pinch-to-zoom outdated Instagram stories/highlights, slow PDF menus, or asking for prices in DM.
      * The solution: you built an instant interactive digital menu for them on Qore, linking directly to: https://www.useqore.app/{slug}/menu
-     * Key perks: lightning fast (loads in 0.3s), instant allergy/dietary filters, QR codes, looks like an Apple app.
+     * Key perks: opens in the browser without an app, instant allergy/dietary filters, QR codes, looks like an Apple app.
      * Soft, no-pressure call to action: offering 1 month of free access to test it out with their guests, completely free with no strings attached.
 
 8. 🚫 OUTPUT FORMAT:
