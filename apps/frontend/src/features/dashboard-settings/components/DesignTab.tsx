@@ -31,14 +31,14 @@ import {
     THEME_PRESET_IDS,
     type ThemeConfig,
     type ThemePresetId,
-    type PublicTenantResponse,
+    type OwnerTenantResponse,
 } from '@my-app/types';
 import { useThemeSettings } from '../hooks/use-theme-settings';
 import { getFontFamily, getRadiusValue } from '@/features/public-venue/theme/PublicThemeInjector';
 
 type DesignTabProps = {
     slug: string;
-    initialData: PublicTenantResponse;
+    initialData: OwnerTenantResponse;
 };
 
 const SUGGESTED_PROMPTS = [

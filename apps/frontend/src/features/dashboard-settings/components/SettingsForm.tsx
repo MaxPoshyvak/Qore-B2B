@@ -10,7 +10,7 @@ import { z } from 'zod';
 import {
     updateTenantSettingsSchema,
     workingHoursSchema,
-    type PublicTenantResponse,
+    type OwnerTenantResponse,
     type UpdateTenantSettingsDto,
 } from '@my-app/types';
 
@@ -54,7 +54,7 @@ function isTabValue(value: string | null): value is TabValue {
 
 type SettingsFormProps = {
     slug: string;
-    initialData: PublicTenantResponse;
+    initialData: OwnerTenantResponse;
 };
 
 export function SettingsForm({ slug, initialData }: SettingsFormProps) {

@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api-client';
-import { SuccessResponse, type PublicTenantResponse } from '@my-app/types';
+import { SuccessResponse, type OwnerTenantResponse } from '@my-app/types';
 import { Tenant } from '@my-app/database';
 
 export class TenantService {
@@ -9,8 +9,8 @@ export class TenantService {
         });
     }
 
-    static async getTenantBySlug(slug: string): Promise<SuccessResponse<PublicTenantResponse>> {
-        return apiClient<PublicTenantResponse>(`/tenants/by-slug/${slug}`, {
+    static async getTenantBySlug(slug: string): Promise<SuccessResponse<OwnerTenantResponse>> {
+        return apiClient<OwnerTenantResponse>(`/tenants/by-slug/${slug}`, {
             method: 'GET',
         });
     }

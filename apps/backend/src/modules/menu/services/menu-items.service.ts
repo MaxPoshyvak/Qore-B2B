@@ -31,6 +31,16 @@ export class MenuItemsService {
         }
     }
 
+    /** Category ids are public, so a dish may only be placed in a category of its own venue. */
+    private async assertCategoryInTenant(categoryId: string, tenantId: string) {
+        const category = await this.prisma.menuCategory.findFirst({
+            where: { id: categoryId, tenantId },
+            select: { id: true },
+        });
+
+        if (!category) throw new NotFoundException('Category not found');
+    }
+
     private async invalidateTenantUpsellCache(tenantId: string) {
         const tenant = await this.prisma.tenant.findUnique({
             where: { id: tenantId },
@@ -64,6 +74,7 @@ export class MenuItemsService {
 
     async createMenuItem(dto: CreateMenuItemDTO, userId: string): Promise<SuccessResponse<MenuItem>> {
         await this.assertOwnsTenant(dto.tenantId, userId);
+        await this.assertCategoryInTenant(dto.categoryId, dto.tenantId);
 
         const result = await this.prisma.menuItem.create({
             data: {
@@ -95,6 +106,9 @@ export class MenuItemsService {
         });
         if (!existing) throw new NotFoundException('Menu item not found');
         await this.assertOwnsTenant(existing.tenantId, userId);
+        if (dto.categoryId !== undefined) {
+            await this.assertCategoryInTenant(dto.categoryId, existing.tenantId);
+        }
 
         /*
          * Модифікатори — реляційне дерево, тож PATCH робимо в транзакції:
