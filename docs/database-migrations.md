@@ -26,11 +26,11 @@ bunx prisma migrate deploy
    bunx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script
    ```
 
-   Only `CREATE INDEX` lines may appear. Stop and look into anything else first.
+   Only `CREATE INDEX` lines and the columns of migrations newer than `20261224190000` (`deletedAt`, `timezone`) may appear. Stop and look into anything else first.
 2. Mark every migration up to and including `20261224190000_sync_with_schema` as applied:
 
    ```bash
-   for m in $(ls prisma/migrations | grep '^2' | grep -v 20261224190100_add_indexes); do bunx prisma migrate resolve --applied "$m"; done
+   for m in $(ls prisma/migrations | grep '^2' | awk '$0 <= "20261224190000_sync_with_schema"'); do bunx prisma migrate resolve --applied "$m"; done
    ```
 
-3. Run `bunx prisma migrate deploy`. It adds the indexes. Each index blocks writes to its table while it is built, so choose a quiet hour.
+3. Run `bunx prisma migrate deploy`. It adds the indexes and the newer columns. Each index blocks writes to its table while it is built, so choose a quiet hour.
