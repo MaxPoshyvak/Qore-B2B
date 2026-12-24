@@ -27,11 +27,14 @@ export const updateOrderStatusSchema = z.object({
 
 export type UpdateOrderStatusDto = z.infer<typeof updateOrderStatusSchema>;
 
+const dateStringSchema = z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid date');
+
 export const orderHistoryQuerySchema = z.object({
     status: z.enum(['all', ...ORDER_STATUSES]).optional(),
     search: z.string().optional(),
-    startDate: z.string().optional(),
-    endDate: z.string().optional(),
+    /** A calendar day of the venue (YYYY-MM-DD) or an exact ISO time. */
+    startDate: dateStringSchema.optional(),
+    endDate: dateStringSchema.optional(),
     limit: z.coerce.number().optional().default(50),
 });
 
@@ -102,6 +105,9 @@ export interface OrderResponse {
     paymentMethod: string | null;
     isOrderAhead: boolean;
     pickupAt: string | null;
+    /** `pickupAt` by the venue's clock, HH:mm. Only in the live order lists. */
+    pickupTime?: string | null;
+    customerName: string | null;
     /** Decimal serialized to string over HTTP. */
     totalAmount: string;
     items: OrderItemResponse[];

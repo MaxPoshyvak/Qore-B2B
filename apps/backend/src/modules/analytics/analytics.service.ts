@@ -1,7 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { OrderStatus, Prisma } from '@my-app/database';
 import { PrismaService } from 'src/modules/prisma/prisma.service';
-import { OverviewMetricsResponse, SalesPerformanceResponse, TrafficMetricsResponse } from '@my-app/types';
+import {
+    addDays,
+    getZonedTime,
+    OverviewMetricsResponse,
+    SalesPerformanceResponse,
+    TrafficMetricsResponse,
+} from '@my-app/types';
+import { getPeriodFilter, getVenueTimeZone, isDateKey } from 'src/common/venue-time';
 
 // Статуси замовлень, що вважаються "завершеними" (реалізована виручка).
 // У поточній схемі немає статусу 'completed' — завершеним вважаємо
@@ -16,32 +23,18 @@ export class AnalyticsService {
      * Формує Prisma-умову для замовлень конкретного tenant із опціональним
      * обмеженням по датах. Усі агрегації базуються на цій умові.
      */
-    private buildOrderWhere(tenantId: string, startDate?: string, endDate?: string): Prisma.OrderWhereInput {
-        const dateFilter: Prisma.DateTimeFilter = {};
-        if (startDate) dateFilter.gte = new Date(startDate);
-        if (endDate) dateFilter.lte = new Date(endDate);
+    private async buildOrderWhere(
+        tenantId: string,
+        startDate?: string,
+        endDate?: string,
+    ): Promise<Prisma.OrderWhereInput> {
+        const createdAt = getPeriodFilter(startDate, endDate, await getVenueTimeZone(this.prisma, tenantId));
 
         return {
             tenantId,
             status: { in: [...COMPLETED_ORDER_STATUSES] },
-            ...(Object.keys(dateFilter).length ? { createdAt: dateFilter } : {}),
+            ...(createdAt && { createdAt }),
         };
-    }
-
-    /**
-     * Формує Prisma-фільтр діапазону дат для полів на кшталт `viewedAt`/`createdAt`.
-     * Повертає порожній об'єкт, якщо діапазон не задано.
-     */
-    private buildDateFilter(startDate?: string, endDate?: string): Prisma.DateTimeFilter {
-        const filter: Prisma.DateTimeFilter = {};
-        if (startDate) filter.gte = new Date(startDate);
-        if (endDate) filter.lte = new Date(endDate);
-        return filter;
-    }
-
-    // Перетворює дату у ключ YYYY-MM-DD для групування по днях
-    private toDateKey(date: Date): string {
-        return date.toISOString().slice(0, 10);
     }
 
     /**
@@ -76,22 +69,15 @@ export class AnalyticsService {
      * Усі суми рахуються на рівні БД через prisma.order.aggregate.
      */
     async getOverviewMetrics(tenantId: string, startDate?: string, endDate?: string): Promise<OverviewMetricsResponse> {
-        const orderWhere = this.buildOrderWhere(tenantId, startDate, endDate);
+        const orderWhere = await this.buildOrderWhere(tenantId, startDate, endDate);
 
-        // 1. Формуємо дати ЖОРСТКО в UTC, щоб уникнути зсувів часових поясів
-        const end = endDate ? new Date(endDate) : new Date();
-        if (!endDate) {
-            end.setUTCHours(23, 59, 59, 999); // Захоплюємо весь сьогоднішній день
-        }
-
-        const start = startDate
-            ? new Date(startDate)
-            : (() => {
-                  const d = new Date(end);
-                  d.setUTCHours(0, 0, 0, 0); // Початок доби в UTC
-                  d.setUTCDate(d.getUTCDate() - 6); // Рівно 7 днів включно із сьогодні
-                  return d;
-              })();
+        // 1. Дні рахуємо за годинником закладу; без періоду беремо 7 днів включно із сьогодні
+        const timeZone = await getVenueTimeZone(this.prisma, tenantId);
+        const toDayKey = (value: string) =>
+            isDateKey(value) ? value : getZonedTime(new Date(value), timeZone).dateKey;
+        const lastDay = endDate ? toDayKey(endDate) : getZonedTime(new Date(), timeZone).dateKey;
+        const firstDay = startDate ? toDayKey(startDate) : addDays(lastDay, -6);
+        const viewedAt = getPeriodFilter(startDate, endDate, timeZone);
 
         const [orderAggregate, menuViews, timelineOrders] = await Promise.all([
             this.prisma.order.aggregate({
@@ -102,14 +88,14 @@ export class AnalyticsService {
             this.prisma.menuView.count({
                 where: {
                     tenantId,
-                    ...(startDate || endDate ? { viewedAt: this.buildDateFilter(startDate, endDate) } : {}),
+                    ...(viewedAt && { viewedAt }),
                 },
             }),
             this.prisma.order.findMany({
                 where: {
                     tenantId,
                     status: { in: [...COMPLETED_ORDER_STATUSES] },
-                    createdAt: { gte: start, lte: end },
+                    createdAt: getPeriodFilter(startDate ?? firstDay, endDate ?? lastDay, timeZone),
                 },
                 select: { createdAt: true, totalAmount: true },
             }),
@@ -119,26 +105,21 @@ export class AnalyticsService {
         const totalOrders = orderAggregate._count.id;
         const averageOrderValue = totalOrders > 0 ? Number((totalRevenue / totalOrders).toFixed(2)) : 0;
 
-        // 2. Власна функція для формату YYYY-MM-DD суто в UTC (замінює this.toDateKey)
-        const toDateString = (date: Date) => date.toISOString().split('T')[0];
-
-        // 3. Генеруємо ключі для графіка (dayKeys)
+        // 2. Генеруємо ключі для графіка (dayKeys)
         const dayKeys: string[] = [];
-        const cursor = new Date(start);
-        while (cursor <= end) {
-            dayKeys.push(toDateString(cursor));
-            cursor.setUTCDate(cursor.getUTCDate() + 1); // Використовуємо UTC дату
+        for (let day = firstDay; day <= lastDay; day = addDays(day, 1)) {
+            dayKeys.push(day);
         }
 
-        // 4. Ініціалізуємо кошики нулями
+        // 3. Ініціалізуємо кошики нулями
         const buckets = new Map<string, { revenue: number; orders: number }>();
         for (const key of dayKeys) {
             buckets.set(key, { revenue: 0, orders: 0 });
         }
 
-        // 5. Розподіляємо реальні замовлення
+        // 4. Розподіляємо реальні замовлення
         for (const order of timelineOrders) {
-            const key = toDateString(order.createdAt); // Дата з Prisma вже в UTC
+            const key = getZonedTime(order.createdAt, timeZone).dateKey;
             const bucket = buckets.get(key);
 
             // Перевіряємо, чи попадає замовлення в наш згенерований день
@@ -173,7 +154,7 @@ export class AnalyticsService {
         startDate?: string,
         endDate?: string,
     ): Promise<SalesPerformanceResponse> {
-        const orderWhere = this.buildOrderWhere(tenantId, startDate, endDate);
+        const orderWhere = await this.buildOrderWhere(tenantId, startDate, endDate);
 
         // Групуємо позиції на рівні БД за menuItemId, ранжуємо за кількістю
         const grouped = await this.prisma.orderItem.groupBy({
@@ -189,7 +170,7 @@ export class AnalyticsService {
         if (topGroups.length === 0) {
             // Навіть без продажів повертаємо повний список позицій як dead stock
             const allItems = await this.prisma.menuItem.findMany({
-                where: { tenantId },
+                where: { tenantId, deletedAt: null },
                 select: { id: true, name: true, price: true },
             });
             const deadStock = allItems.map((item) => ({
@@ -228,7 +209,7 @@ export class AnalyticsService {
 
         // Dead Stock: усі позиції меню, що не потрапили в продажі за вибраний період
         const allItems = await this.prisma.menuItem.findMany({
-            where: { tenantId },
+            where: { tenantId, deletedAt: null },
             select: { id: true, name: true, price: true },
         });
         const soldIds = new Set(topGroups.map((g) => g.menuItemId));
@@ -244,15 +225,15 @@ export class AnalyticsService {
      * проти "на місці" (isOrderAhead = false). Підрахунок на рівні БД.
      */
     async getTrafficMetrics(tenantId: string, startDate?: string, endDate?: string): Promise<TrafficMetricsResponse> {
-        const orderWhere = this.buildOrderWhere(tenantId, startDate, endDate);
-        const dateFilter = this.buildDateFilter(startDate, endDate);
+        const orderWhere = await this.buildOrderWhere(tenantId, startDate, endDate);
+        const period = getPeriodFilter(startDate, endDate, await getVenueTimeZone(this.prisma, tenantId));
         const viewWhere: Prisma.MenuViewWhereInput = {
             tenantId,
-            ...(Object.keys(dateFilter).length ? { viewedAt: dateFilter } : {}),
+            ...(period && { viewedAt: period }),
         };
         const reservationWhere: Prisma.ReservationWhereInput = {
             tenantId,
-            ...(Object.keys(dateFilter).length ? { createdAt: dateFilter } : {}),
+            ...(period && { createdAt: period }),
         };
 
         const [grouped, totalViews, totalOrders, reservations] = await Promise.all([
@@ -309,14 +290,13 @@ export class AnalyticsService {
     }
 
     async exportOrdersToCsv(tenantId: string, startDate?: string, endDate?: string): Promise<string> {
-        const dateFilter: Prisma.DateTimeFilter = {};
-        if (startDate) dateFilter.gte = new Date(startDate);
-        if (endDate) dateFilter.lte = new Date(endDate);
+        const timeZone = await getVenueTimeZone(this.prisma, tenantId);
+        const createdAt = getPeriodFilter(startDate, endDate, timeZone);
 
         const orders = await this.prisma.order.findMany({
             where: {
                 tenantId,
-                ...(Object.keys(dateFilter).length ? { createdAt: dateFilter } : {}),
+                ...(createdAt && { createdAt }),
             },
             include: {
                 table: { select: { name: true } },
@@ -344,7 +324,8 @@ export class AnalyticsService {
 
         const rows = orders.map((order) => {
             const shortId = `#${order.id.slice(-6).toUpperCase()}`;
-            const dateStr = order.createdAt.toISOString().replace('T', ' ').slice(0, 19);
+            const { dateKey, time } = getZonedTime(order.createdAt, timeZone);
+            const dateStr = `${dateKey} ${time}:${String(order.createdAt.getUTCSeconds()).padStart(2, '0')}`;
             const type = order.isOrderAhead ? 'Takeaway' : 'Dine-In';
             const location = order.isOrderAhead
                 ? order.customerName
@@ -378,7 +359,7 @@ export class AnalyticsService {
     }
 
     async exportSalesToCsv(tenantId: string, startDate?: string, endDate?: string): Promise<string> {
-        const orderWhere = this.buildOrderWhere(tenantId, startDate, endDate);
+        const orderWhere = await this.buildOrderWhere(tenantId, startDate, endDate);
 
         const orderItems = await this.prisma.orderItem.findMany({
             where: {

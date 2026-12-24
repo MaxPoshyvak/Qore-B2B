@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, ChefHat, Check, CheckCircle2, Clock, ShoppingBag, ArrowLeft, Volume2, VolumeX } from 'lucide-react';
 
-import { type OrderResponse, type OrderStatusType } from '@my-app/types';
+import { parseSelectedModifiers, type OrderResponse, type OrderStatusType } from '@my-app/types';
 import { useTranslations } from 'next-intl';
 import { display, mono } from '@/shared/lib/fonts';
 import { cn } from '@/shared/lib/utils';
@@ -60,14 +60,6 @@ function orderShortId(id: string): string {
     return `#${id.slice(-4).toUpperCase()}`;
 }
 
-function formatPickupTime(iso: string): string {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '';
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    return `${hh}:${mm}`;
-}
-
 function OrderCardView({
     order,
     column,
@@ -85,7 +77,7 @@ function OrderCardView({
     const actionLabel = column === 'new' ? t('startPreparing') : column === 'preparing' ? t('markAsReady') : undefined;
     const deliverLabel = column === 'ready' ? t('markAsDelivered') : undefined;
 
-    const guestName = order.items.find((i) => i.guestName)?.guestName ?? null;
+    const guestName = order.customerName ?? order.items.find((i) => i.guestName)?.guestName ?? null;
     const tableLabel = order.table?.name ? t('table', { name: order.table.name }) : null;
 
     return (
@@ -120,9 +112,9 @@ function OrderCardView({
                 </span>
             </div>
 
-            {order.isOrderAhead && order.pickupAt && (
+            {order.isOrderAhead && order.pickupTime && (
                 <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#F59E0B]/15 px-2 py-1 text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24]">
-                    <Clock size={11} /> {t('pickupAt', { time: formatPickupTime(order.pickupAt) })}
+                    <Clock size={11} /> {t('pickupAt', { time: order.pickupTime })}
                 </div>
             )}
 
@@ -136,9 +128,18 @@ function OrderCardView({
                         <span className="font-semibold tabular-nums text-[#3B82F6] dark:text-[#60A5FA]">
                             {item.quantity}×
                         </span>
-                        <span className="text-[#0A0A0C] dark:text-[#F5F4F2]">
-                            {item.menuItem?.name ?? t('unavailableItem')}
-                        </span>
+                        <div className="min-w-0">
+                            <span className="text-[#0A0A0C] dark:text-[#F5F4F2]">
+                                {item.menuItem?.name ?? t('unavailableItem')}
+                            </span>
+                            {parseSelectedModifiers(item.selectedModifiers).map((modifier) => (
+                                <p
+                                    key={modifier.id}
+                                    className="text-[13px] font-medium text-[#B45309] dark:text-[#FBBF24]">
+                                    • {modifier.name}
+                                </p>
+                            ))}
+                        </div>
                     </li>
                 ))}
             </ul>

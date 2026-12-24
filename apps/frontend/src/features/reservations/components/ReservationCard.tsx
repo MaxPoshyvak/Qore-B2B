@@ -4,8 +4,9 @@ import { motion } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 import { Clock, Users, User, Phone, MessageSquare, Loader2, CheckCircle2 } from 'lucide-react';
 
-import { type ReservationResponse, type ReservationStatusType } from '@my-app/types';
+import { getZonedTime, type ReservationResponse, type ReservationStatusType } from '@my-app/types';
 import { display, mono } from '@/shared/lib/fonts';
+import { formatVenueDateTime } from '@/shared/lib/venue-time';
 import { type Table } from '@my-app/database';
 import { TableAssignmentSelect } from './TableAssignmentSelect';
 
@@ -16,15 +17,14 @@ const STATUS_STYLES: Record<ReservationStatusType, string> = {
     cancelled: 'bg-black/5 text-[#9C9B95] dark:bg-white/5 dark:text-[#6E6D68]',
 };
 
-function formatTime(iso: string): string {
-    const d = new Date(iso);
-    const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    const date = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    return `${date} · ${time}`;
+function formatTime(iso: string, timeZone: string): string {
+    const date = formatVenueDateTime(iso, timeZone, { month: 'short', day: 'numeric' });
+    return `${date} · ${getZonedTime(new Date(iso), timeZone).time}`;
 }
 
 export function ReservationCard({
     reservation,
+    timeZone,
     tables,
     onAssign,
     isAssigning,
@@ -33,6 +33,7 @@ export function ReservationCard({
     disabledTableIds,
 }: {
     reservation: ReservationResponse;
+    timeZone: string;
     tables: Table[];
     onAssign: (tableId: string | null) => void;
     isAssigning?: boolean;
@@ -68,7 +69,7 @@ export function ReservationCard({
 
             <div className="mt-3 space-y-1.5 border-t border-black/5 pt-3 text-[13.5px] dark:border-white/10">
                 <div className="flex items-center gap-2 text-[#0A0A0C] dark:text-[#F5F4F2]">
-                    <Clock size={14} className="text-[#3B82F6]" /> {formatTime(reservation.reservedAt)}
+                    <Clock size={14} className="text-[#3B82F6]" /> {formatTime(reservation.reservedAt, timeZone)}
                 </div>
                 <div className="flex items-center gap-2 text-[#0A0A0C] dark:text-[#F5F4F2]">
                     <Users size={14} className="text-[#3B82F6]" /> {t('guestsCount', { count: reservation.guestsCount })}

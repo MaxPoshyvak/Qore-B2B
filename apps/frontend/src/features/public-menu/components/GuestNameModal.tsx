@@ -8,14 +8,14 @@ import { Modal } from '@/shared/ui/Modal';
 import { Input } from '@/shared/ui/shadcn/Input';
 import { PrimaryButton } from '@/shared/ui/PrimaryButton';
 import { useCartStore } from '../store/useCartStore';
-import { useTableSessionStore } from '@/shared/store/useTableSessionStore';
+import { useVenueTableName } from '@/shared/store/useTableSessionStore';
 
-export function GuestNameModal() {
+export function GuestNameModal({ venueSlug }: { venueSlug: string }) {
     const t = useTranslations('publicMenu');
     const isOpen = useCartStore((s) => s.isNameModalOpen);
     const setGuestName = useCartStore((s) => s.setGuestName);
     const setNameModalOpen = useCartStore((s) => s.setNameModalOpen);
-    const tableName = useTableSessionStore((s) => s.tableName);
+    const tableName = useVenueTableName(venueSlug);
 
     const [name, setName] = useState('');
     const [error, setError] = useState<string | null>(null);

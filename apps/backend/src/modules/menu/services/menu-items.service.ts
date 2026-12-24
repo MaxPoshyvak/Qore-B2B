@@ -3,6 +3,7 @@ import { PrismaService } from 'src/modules/prisma/prisma.service';
 import { UpsellCacheService } from 'src/modules/ai/services/upsell-cache.service';
 import { SuccessResponse } from '@my-app/types';
 import { MenuItem, Prisma } from '@my-app/database';
+import { unlinkFromHappyHours } from './unlink-from-happy-hours';
 import type { CreateMenuItemDTO, ModifierGroupDTO, UpdateMenuItemDTO } from '@my-app/types';
 
 /** Групи модифікаторів завжди віддаємо разом зі стравою і в стабільному порядку. */
@@ -34,7 +35,7 @@ export class MenuItemsService {
     /** Category ids are public, so a dish may only be placed in a category of its own venue. */
     private async assertCategoryInTenant(categoryId: string, tenantId: string) {
         const category = await this.prisma.menuCategory.findFirst({
-            where: { id: categoryId, tenantId },
+            where: { id: categoryId, tenantId, deletedAt: null },
             select: { id: true },
         });
 
@@ -101,7 +102,7 @@ export class MenuItemsService {
 
     async updateMenuItem(id: string, dto: UpdateMenuItemDTO, userId: string): Promise<SuccessResponse<MenuItem>> {
         const existing = await this.prisma.menuItem.findUnique({
-            where: { id },
+            where: { id, deletedAt: null },
             select: { tenantId: true },
         });
         if (!existing) throw new NotFoundException('Menu item not found');
@@ -167,15 +168,29 @@ export class MenuItemsService {
         return { success: true, data: result };
     }
 
+    /** Dishes from past orders are only hidden, because receipts still show their names. */
     async deleteMenuItem(id: string, userId: string): Promise<SuccessResponse<MenuItem>> {
         const existing = await this.prisma.menuItem.findUnique({
-            where: { id },
+            where: { id, deletedAt: null },
             select: { tenantId: true },
         });
         if (!existing) throw new NotFoundException('Menu item not found');
         await this.assertOwnsTenant(existing.tenantId, userId);
 
-        const result = await this.prisma.menuItem.delete({ where: { id } });
+        const result = await this.prisma.$transaction(async (tx) => {
+            // New orders of this dish wait here, so it can't be ordered while it is being removed.
+            await tx.$queryRaw`SELECT "id" FROM "MenuItem" WHERE "id" = ${id} FOR UPDATE`;
+            await unlinkFromHappyHours(tx, { itemId: id });
+
+            const ordered = await tx.orderItem.findFirst({ where: { menuItemId: id }, select: { id: true } });
+            if (ordered) {
+                await tx.cartItem.deleteMany({ where: { menuItemId: id, cartSession: { isActive: true } } });
+                return tx.menuItem.update({ where: { id }, data: { deletedAt: new Date(), isActive: false } });
+            }
+
+            await tx.cartItem.deleteMany({ where: { menuItemId: id } });
+            return tx.menuItem.delete({ where: { id } });
+        });
 
         await this.invalidateTenantUpsellCache(existing.tenantId);
 
@@ -188,7 +203,7 @@ export class MenuItemsService {
      */
     async toggleItem(id: string, userId: string): Promise<SuccessResponse<MenuItem>> {
         const existing = await this.prisma.menuItem.findUnique({
-            where: { id },
+            where: { id, deletedAt: null },
             select: { tenantId: true, isActive: true },
         });
         if (!existing) throw new NotFoundException('Menu item not found');

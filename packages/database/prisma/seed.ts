@@ -51,13 +51,13 @@ async function main() {
 
     // 3. Upsert Tenant Settings
     const workingHours = {
-        monday: { open: '08:00', close: '23:00', isOpen: true },
-        tuesday: { open: '08:00', close: '23:00', isOpen: true },
-        wednesday: { open: '08:00', close: '23:00', isOpen: true },
-        thursday: { open: '08:00', close: '23:00', isOpen: true },
-        friday: { open: '08:00', close: '00:00', isOpen: true },
-        saturday: { open: '09:00', close: '00:00', isOpen: true },
-        sunday: { open: '09:00', close: '22:00', isOpen: true },
+        monday: { isOpen: true, openTime: '08:00', closeTime: '23:00' },
+        tuesday: { isOpen: true, openTime: '08:00', closeTime: '23:00' },
+        wednesday: { isOpen: true, openTime: '08:00', closeTime: '23:00' },
+        thursday: { isOpen: true, openTime: '08:00', closeTime: '23:00' },
+        friday: { isOpen: true, openTime: '08:00', closeTime: '00:00' },
+        saturday: { isOpen: true, openTime: '09:00', closeTime: '00:00' },
+        sunday: { isOpen: true, openTime: '09:00', closeTime: '22:00' },
     };
 
     await prisma.tenantSettings.upsert({

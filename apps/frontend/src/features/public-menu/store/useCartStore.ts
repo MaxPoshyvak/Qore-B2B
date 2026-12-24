@@ -17,6 +17,8 @@ export type PendingCartItem = {
 };
 
 type CartState = {
+    /** The venue this cart belongs to. */
+    venueSlug: string | null;
     /** Guest display name — the only piece of guest identity kept in this store. */
     guestName: string | null;
     isNameModalOpen: boolean;
@@ -38,6 +40,8 @@ type CartState = {
     pickupTime: string | null;
     /** Venue currency code for guest pricing display. */
     currency: string;
+    /** Call when a menu opens: an unfinished order of another venue is dropped. */
+    enterVenue: (venueSlug: string) => void;
     setGuestName: (name: string) => void;
     setCartDrawerOpen: (isOpen: boolean) => void;
     setNameModalOpen: (isOpen: boolean) => void;
@@ -61,6 +65,7 @@ type CartState = {
 export const useCartStore = create<CartState>()(
     persist(
         (set) => ({
+            venueSlug: null,
             guestName: null,
             isNameModalOpen: false,
             isCartDrawerOpen: false,
@@ -74,6 +79,20 @@ export const useCartStore = create<CartState>()(
             pickupTime: null,
             currency: 'USD',
 
+            enterVenue: (venueSlug) =>
+                set((state) =>
+                    state.venueSlug === venueSlug
+                        ? state
+                        : {
+                              venueSlug,
+                              takeawaySessionId: null,
+                              pendingCartItem: null,
+                              selectedDish: null,
+                              isDishModalOpen: false,
+                              pickupMode: 'asap',
+                              pickupTime: null,
+                          },
+                ),
             setGuestName: (name) => set({ guestName: name.trim(), isNameModalOpen: false }),
             setCartDrawerOpen: (isOpen) => set({ isCartDrawerOpen: isOpen }),
             setNameModalOpen: (isOpen) => set({ isNameModalOpen: isOpen }),
@@ -90,6 +109,7 @@ export const useCartStore = create<CartState>()(
             name: 'qore-cart-session',
             storage: createJSONStorage(() => sessionStorage),
             partialize: (state) => ({
+                venueSlug: state.venueSlug,
                 guestName: state.guestName,
                 takeawaySessionId: state.takeawaySessionId,
                 currency: state.currency,

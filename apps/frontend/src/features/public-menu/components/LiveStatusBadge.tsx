@@ -3,15 +3,17 @@
 import { motion } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 
+import { DEFAULT_TIME_ZONE, getOpeningStatus } from '@my-app/types';
+
 import { mono } from '@/shared/lib/fonts';
 
-import { getVenueStatus } from '../lib/venue-hours';
-
-export function LiveStatusBadge({ workingHours }: { workingHours: unknown }) {
+export function LiveStatusBadge({ workingHours, timeZone }: { workingHours: unknown; timeZone?: string }) {
     const t = useTranslations('venue');
-    const { isOpen, label, hasHours, info } = getVenueStatus(workingHours);
+    const info = getOpeningStatus(workingHours, new Date(), timeZone ?? DEFAULT_TIME_ZONE);
+    const isOpen = info.status === 'open_now';
+    const hasHours = info.status !== 'not_set';
 
-    let displayLabel = label;
+    let displayLabel = t('currentlyClosed');
     if (info.status === 'not_set') {
         displayLabel = t('hoursNotSet');
     } else if (info.status === 'open_now') {
@@ -20,8 +22,6 @@ export function LiveStatusBadge({ workingHours }: { workingHours: unknown }) {
         displayLabel = t('closedOpensToday', { time: info.time });
     } else if (info.status === 'closed_day') {
         displayLabel = t('closedOpensDay', { day: t(`days.${info.dayKey}` as any), time: info.time });
-    } else if (info.status === 'closed') {
-        displayLabel = t('currentlyClosed');
     }
 
     if (!hasHours) {

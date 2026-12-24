@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { Store, Palette, MapPin, Wifi, Coins, AlertTriangle, ArrowRight } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+    DEFAULT_TIME_ZONE,
     SUPPORTED_CURRENCIES,
     getCurrencyConfig,
     getSuggestedExchangeRate,
@@ -20,6 +21,7 @@ import { FormTextarea, FormSelect } from '@/shared/ui/FormControls';
 import { ImageUpload } from '@/shared/ui/ImageUpload';
 import { LanguageSwitcher } from '@/shared/ui/LanguageSwitcher';
 import { InfoTooltip } from '@/shared/ui/Tooltip';
+import { getTimeZoneOptions } from '../lib/time-zones';
 
 type GeneralTabProps = {
     initialCurrency?: string;
@@ -30,10 +32,12 @@ export function GeneralTab({ initialCurrency = 'USD' }: GeneralTabProps) {
     const {
         register,
         watch,
+        getValues,
         setValue,
         formState: { errors },
     } = useFormContext<UpdateTenantSettingsDto>();
 
+    const [timeZones] = useState(() => getTimeZoneOptions(getValues('timezone') ?? DEFAULT_TIME_ZONE));
     const logoUrl = watch('logoUrl');
     const coverUrl = watch('coverUrl');
     const selectedCurrency = watch('currency') || initialCurrency;
@@ -128,6 +132,18 @@ export function GeneralTab({ initialCurrency = 'USD' }: GeneralTabProps) {
                         {SUPPORTED_CURRENCIES.map((c) => (
                             <option key={c.code} value={c.code} className="dark:bg-[#141417]">
                                 {c.flag} {c.code} — {c.name} ({c.symbol})
+                            </option>
+                        ))}
+                    </FormSelect>
+                    <FormSelect
+                        id="venue-timezone"
+                        label={t('venueTimeZone')}
+                        description={t('venueTimeZoneDesc')}
+                        error={errors.timezone?.message}
+                        {...register('timezone')}>
+                        {timeZones.map((zone) => (
+                            <option key={zone.value} value={zone.value} className="dark:bg-[#141417]">
+                                {zone.label}
                             </option>
                         ))}
                     </FormSelect>

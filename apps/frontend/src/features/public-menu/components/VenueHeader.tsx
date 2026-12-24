@@ -116,7 +116,7 @@ export function VenueHeader({ venue }: VenueHeaderProps) {
 
                     {/* Single reliable live status pill */}
                     <div className="shrink-0 self-start sm:self-end sm:pb-1">
-                        <LiveStatusBadge workingHours={workingHours} />
+                        <LiveStatusBadge workingHours={workingHours} timeZone={venue.timezone} />
                     </div>
                 </div>
             </div>

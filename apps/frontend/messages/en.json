@@ -450,6 +450,8 @@
       "wifiPasswordPlaceholder": "••••••••",
       "currencyRegion": "Currency & Regional",
       "currencyRegionDesc": "Choose the default currency for menu prices and payments.",
+      "venueTimeZone": "Time zone",
+      "venueTimeZoneDesc": "Opening hours, happy hours, bookings and statistics follow this clock.",
       "saving": "Saving...",
       "hoursTitle": "Working Hours",
       "hoursDesc": "Toggle each day on to set your opening and closing times. Closed days are hidden from your guests' schedule.",

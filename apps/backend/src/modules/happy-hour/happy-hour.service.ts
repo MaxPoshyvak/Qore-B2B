@@ -2,6 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/modules/prisma/prisma.service';
 import {
     CreateHappyHourDto,
+    DEFAULT_TIME_ZONE,
+    getActiveHappyHourEnd,
     HappyHourLinkedEntity,
     HappyHourRuleResponse,
     UpdateHappyHourDto,
@@ -11,6 +13,13 @@ import {
 const linkedEntitySelect = {
     id: true,
     name: true,
+} as const;
+
+const RULE_INCLUDE = {
+    categories: { select: linkedEntitySelect },
+    items: { select: linkedEntitySelect },
+    // Days and times of a rule follow the clock of the venue.
+    tenant: { select: { settings: { select: { timezone: true } } } },
 } as const;
 
 @Injectable()
@@ -45,6 +54,7 @@ export class HappyHourService {
         updatedAt: Date;
         categories: HappyHourLinkedEntity[];
         items: HappyHourLinkedEntity[];
+        tenant: { settings: { timezone: string } | null };
     }): HappyHourRuleResponse {
         return {
             id: rule.id,
@@ -57,6 +67,7 @@ export class HappyHourService {
             isActive: rule.isActive,
             categories: rule.categories,
             items: rule.items,
+            timeZone: rule.tenant.settings?.timezone ?? DEFAULT_TIME_ZONE,
             createdAt: rule.createdAt.toISOString(),
             updatedAt: rule.updatedAt.toISOString(),
         };
@@ -83,10 +94,7 @@ export class HappyHourService {
                     ? { connect: dto.itemIds.map((id) => ({ id })) }
                     : undefined,
             },
-            include: {
-                categories: { select: linkedEntitySelect },
-                items: { select: linkedEntitySelect },
-            },
+            include: RULE_INCLUDE,
         });
 
         return this.mapRule(created);
@@ -100,10 +108,7 @@ export class HappyHourService {
         const rules = await this.prisma.happyHourRule.findMany({
             where: { tenantId },
             orderBy: { createdAt: 'desc' },
-            include: {
-                categories: { select: linkedEntitySelect },
-                items: { select: linkedEntitySelect },
-            },
+            include: RULE_INCLUDE,
         });
 
         return rules.map((rule) => this.mapRule(rule));
@@ -146,10 +151,7 @@ export class HappyHourService {
                         ? { set: dto.itemIds.map((itemId) => ({ id: itemId })) }
                         : undefined,
             },
-            include: {
-                categories: { select: linkedEntitySelect },
-                items: { select: linkedEntitySelect },
-            },
+            include: RULE_INCLUDE,
         });
 
         return this.mapRule(updated);
@@ -185,10 +187,7 @@ export class HappyHourService {
         const rules = await this.prisma.happyHourRule.findMany({
             where: { tenantId, isActive: true },
             orderBy: { createdAt: 'desc' },
-            include: {
-                categories: { select: linkedEntitySelect },
-                items: { select: linkedEntitySelect },
-            },
+            include: RULE_INCLUDE,
         });
 
         return rules.map((rule) => this.mapRule(rule));
@@ -197,41 +196,18 @@ export class HappyHourService {
     /**
      * Повертає правила Happy Hour, що активні САМЕ ЗАРАЗ (на боці сервера),
      * для динамічного застосування знижок під час створення замовлення.
-     * Логіка збігається з фронтенд-хуком `isRuleActiveNow`.
+     * Та сама функція `getActiveHappyHourEnd` працює і в меню гостя.
      */
     async getActiveRulesForTenant(tenantId: string): Promise<HappyHourRuleResponse[]> {
         const rules = await this.prisma.happyHourRule.findMany({
             where: { tenantId, isActive: true },
             orderBy: { createdAt: 'desc' },
-            include: {
-                categories: { select: linkedEntitySelect },
-                items: { select: linkedEntitySelect },
-            },
+            include: RULE_INCLUDE,
         });
 
         const now = new Date();
-        return rules.filter((rule) => this.isActiveNow(rule, now)).map((rule) => this.mapRule(rule));
-    }
-
-    /** Чи діє правило у вказаний момент (день тижня + час, з урахуванням переходу через північ). */
-    private isActiveNow(
-        rule: { daysOfWeek: number[]; startTime: string; endTime: string },
-        now: Date,
-    ): boolean {
-        const today = now.getDay();
-        if (!rule.daysOfWeek.includes(today)) return false;
-
-        const timeToMinutes = (time: string): number => {
-            const [hh, mm] = time.split(':').map((n) => Number.parseInt(n, 10));
-            return (Number.isFinite(hh) ? hh : 0) * 60 + (Number.isFinite(mm) ? mm : 0);
-        };
-
-        const start = timeToMinutes(rule.startTime);
-        const end = timeToMinutes(rule.endTime);
-        const current = now.getHours() * 60 + now.getMinutes();
-
-        if (start === end) return false;
-        if (end < start) return current >= start || current < end;
-        return current >= start && current < end;
+        return rules
+            .map((rule) => this.mapRule(rule))
+            .filter((rule) => getActiveHappyHourEnd(rule, now, rule.timeZone) !== null);
     }
 }

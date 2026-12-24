@@ -139,6 +139,7 @@ model TenantSettings {
   instagramUrl  String?
   googleMapsUrl String?
   currency      String  @default("USD")
+  timezone      String  @default("Europe/Kyiv") // IANA name; all venue times follow this clock
 
   // Сервіси та Графік
   workingHours Json
@@ -178,6 +179,7 @@ model MenuCategory {
   color     String?
   sortOrder Int        @default(0)
   isActive  Boolean    @default(true)
+  deletedAt DateTime? // removed by the owner, kept for past orders
   items     MenuItem[]
 
   happyHourRules HappyHourRule[]
@@ -199,6 +201,7 @@ model MenuItem {
   allergens      Json?
   tags           Json?
   isActive       Boolean      @default(true) // ручний "86 list" тумблер
+  deletedAt      DateTime? // removed by the owner, kept for past orders
   sortOrder      Int          @default(0)
 
   orderItems     OrderItem[]

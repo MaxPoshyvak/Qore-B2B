@@ -2,18 +2,30 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { OrderStatus, PaymentStatus, Prisma } from '@my-app/database';
 import { PrismaService } from 'src/modules/prisma/prisma.service';
 import {
+    addDays,
     CreateOrderDto,
+    DEFAULT_TIME_ZONE,
+    getZonedTime,
     HappyHourRuleResponse,
     OrderHistoryQueryDto,
     OrderResponse,
     PublicOrderResponse,
     UpdateOrderStatusDto,
     parseSelectedModifiers,
+    parseTimeToMinutes,
     roundMoney,
     sumModifierAdjustments,
     type SelectedModifier,
+    zonedTimeToDate,
 } from '@my-app/types';
+import { getPeriodFilter, getVenueTimeZone } from 'src/common/venue-time';
 import { HappyHourService } from 'src/modules/happy-hour/happy-hour.service';
+
+const DAY_MINUTES = 24 * 60;
+/** A guest may finish the checkout a few minutes after the chosen time. */
+const PICKUP_GRACE_MINUTES = 5;
+/** After closing to midnight, an earlier time means tomorrow, but not a whole day ahead. */
+const MAX_PICKUP_WAIT_MINUTES = 12 * 60;
 
 @Injectable()
 export class OrdersService {
@@ -66,12 +78,15 @@ export class OrdersService {
         if (!tenantId) {
             throw new BadRequestException('Could not resolve a tenant for this cart session');
         }
+        if (session.items.some((item) => item.menuItem.tenantId !== tenantId)) {
+            throw new BadRequestException('The cart contains a dish of another venue. Please remove it and try again.');
+        }
 
         // Динамічно застосовуємо активні знижки Happy Hour до кожної позиції.
         // Ціни зберігаються як `priceAtOrder`, а підсумок — з урахуванням знижки.
         const [activeRules, settings] = await Promise.all([
             this.happyHour.getActiveRulesForTenant(tenantId),
-            this.prisma.tenantSettings.findUnique({ where: { tenantId }, select: { currency: true } }),
+            this.prisma.tenantSettings.findUnique({ where: { tenantId }, select: { currency: true, timezone: true } }),
         ]);
         const currency = settings?.currency ?? 'USD';
 
@@ -113,7 +128,9 @@ export class OrdersService {
             currency,
         );
 
-        const pickupAt = dto.pickupTime ? this.toPickupDateTime(dto.pickupTime) : null;
+        const pickupAt = dto.pickupTime
+            ? this.toPickupDateTime(dto.pickupTime, settings?.timezone ?? DEFAULT_TIME_ZONE)
+            : null;
 
         const order = await this.prisma.$transaction(async (tx) => {
             // Only one request can flip the session to closed, so a cart becomes exactly one order.
@@ -205,15 +222,21 @@ export class OrdersService {
         }
     }
 
-    private toPickupDateTime(value: string): Date {
-        const asTime = /^([01]?\d|2[0-3]):[0-5]\d$/.test(value.trim());
-        if (asTime) {
-            const [h, m] = value.trim().split(':').map(Number);
-            const at = new Date();
-            at.setHours(h, m, 0, 0);
-            return at;
+    /** `HH:mm` is a time on the venue's clock: today, or the coming night when ordered late in the evening. */
+    private toPickupDateTime(value: string, timeZone: string): Date {
+        const minutes = parseTimeToMinutes(value);
+        if (minutes === null) {
+            const exact = new Date(value);
+            if (Number.isNaN(exact.getTime())) throw new BadRequestException('Please choose a valid pickup time');
+            return exact;
         }
-        return new Date(value);
+
+        const now = getZonedTime(new Date(), timeZone);
+        if (minutes >= now.minutes - PICKUP_GRACE_MINUTES) return zonedTimeToDate(now.dateKey, minutes, timeZone);
+        if (minutes + DAY_MINUTES - now.minutes > MAX_PICKUP_WAIT_MINUTES) {
+            throw new BadRequestException('This pickup time has already passed. Please choose a later one.');
+        }
+        return zonedTimeToDate(addDays(now.dateKey, 1), minutes, timeZone);
     }
 
     /**
@@ -260,8 +283,12 @@ export class OrdersService {
             include: { items: { include: { menuItem: true } }, table: true },
             orderBy: { createdAt: 'desc' },
         });
+        const timeZone = await getVenueTimeZone(this.prisma, tenantId);
 
-        return orders as unknown as OrderResponse[];
+        return orders.map((order) => ({
+            ...order,
+            pickupTime: order.pickupAt && getZonedTime(order.pickupAt, timeZone).time,
+        })) as unknown as OrderResponse[];
     }
 
     async getOrderHistory(tenantId: string, query: OrderHistoryQueryDto): Promise<OrderResponse[]> {
@@ -283,15 +310,11 @@ export class OrdersService {
         }
 
         if (query.startDate || query.endDate) {
-            where.createdAt = {};
-            if (query.startDate) {
-                where.createdAt.gte = new Date(query.startDate);
-            }
-            if (query.endDate) {
-                const end = new Date(query.endDate);
-                end.setHours(23, 59, 59, 999);
-                where.createdAt.lte = end;
-            }
+            where.createdAt = getPeriodFilter(
+                query.startDate,
+                query.endDate,
+                await getVenueTimeZone(this.prisma, tenantId),
+            );
         }
 
         const orders = await this.prisma.order.findMany({

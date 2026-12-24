@@ -12,7 +12,7 @@ const OPEN_DAY = { isOpen: true, openTime: '10:00', closeTime: '22:00' };
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const everyDay = (day: object) => Object.fromEntries(DAYS.map((key) => [key, day]));
 
-/** `days` from now at a wall-clock time, seen from a venue two hours ahead of UTC. */
+/** `days` from now at a wall-clock time, seen from a venue two hours ahead of UTC (`Etc/GMT-2`). */
 const at = (days: number, time: string) =>
     `${new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10)}T${time}:00+02:00`;
 
@@ -22,14 +22,14 @@ describe.skipIf(!hasTestDatabase)('reservations', () => {
     let ownerId: string;
     let count = 0;
 
-    async function createVenue(workingHours: object = everyDay(OPEN_DAY), capacity = 10) {
+    async function createVenue(workingHours: object = everyDay(OPEN_DAY), capacity = 10, timezone = 'Etc/GMT-2') {
         const slug = `res-${run}-${count++}`;
         const tenant = await prisma.tenant.create({
             data: {
                 name: 'Test',
                 slug,
                 ownerId,
-                settings: { create: { workingHours } },
+                settings: { create: { workingHours, timezone } },
                 tables: { create: { name: 'T1', capacity } },
             },
             include: { tables: true },
@@ -111,6 +111,21 @@ describe.skipIf(!hasTestDatabase)('reservations', () => {
         await expect(book(night.slug, at(3, '02:00'))).rejects.toThrow('closed');
         await book(unset.slug, at(3, '10:00'));
         await expect(book(unset.slug, at(3, '09:45'))).rejects.toThrow('closed');
+    });
+
+    it('checks the hours and lists the slots by the clock of the venue', async () => {
+        const { slug } = await createVenue(undefined, 4, 'Asia/Tokyo');
+        const date = at(3, '19:00').slice(0, 10);
+
+        // 19:00 for a guest whose phone shows UTC+2 is 02:00 in Tokyo.
+        await expect(book(slug, at(3, '19:00'))).rejects.toThrow('closed');
+        await book(slug, `${date}T19:00:00+09:00`, 4);
+
+        const slots = await service.getAvailability(slug, date);
+        expect(slots[0].time).toBe('10:00');
+        expect(slots.at(-1)!.time).toBe('21:30');
+        expect(slots.filter((slot) => !slot.available).map((slot) => slot.time)).toEqual(['19:00']);
+        await expect(service.getAvailability(slug, '2026-02-31')).rejects.toThrow('Invalid date');
     });
 
     it('never sells the same seats twice', async () => {

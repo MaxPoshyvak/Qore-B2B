@@ -15,9 +15,17 @@ import {
     ShoppingBag,
     Utensils,
 } from 'lucide-react';
-import { formatCurrencyPrice, type OrderResponse, type OrderStatusType } from '@my-app/types';
+import {
+    addDays,
+    DEFAULT_TIME_ZONE,
+    getZonedTime,
+    formatCurrencyPrice,
+    type OrderResponse,
+    type OrderStatusType,
+} from '@my-app/types';
 import { display, mono } from '@/shared/lib/fonts';
 import { cn } from '@/shared/lib/utils';
+import { formatVenueDateTime } from '@/shared/lib/venue-time';
 import { useOrderHistory } from '../hooks/useOrders';
 import { OrderDetailsModal } from './OrderDetailsModal';
 
@@ -25,11 +33,16 @@ type OrderHistoryViewProps = {
     tenantId: string;
     slug: string;
     currency?: string;
+    timeZone?: string;
 };
 
 type DatePreset = 'all' | 'today' | 'yesterday' | '7days';
 
-export function OrderHistoryView({ tenantId, currency = 'USD' }: OrderHistoryViewProps) {
+export function OrderHistoryView({
+    tenantId,
+    currency = 'USD',
+    timeZone = DEFAULT_TIME_ZONE,
+}: OrderHistoryViewProps) {
     const t = useTranslations('liveOrders.history');
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<OrderStatusType | 'all'>('all');
@@ -45,24 +58,15 @@ export function OrderHistoryView({ tenantId, currency = 'USD' }: OrderHistoryVie
         { key: 'new', label: t('new') },
     ], [t]);
 
-    // Compute date ranges based on preset
+    // Calendar days of the venue; the server knows when they start and end.
     const { startDate, endDate } = useMemo(() => {
-        const now = new Date();
-        if (datePreset === 'today') {
-            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            return { startDate: start.toISOString(), endDate: undefined };
-        }
-        if (datePreset === 'yesterday') {
-            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-            const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59, 999);
-            return { startDate: start.toISOString(), endDate: end.toISOString() };
-        }
-        if (datePreset === '7days') {
-            const start = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-            return { startDate: start.toISOString(), endDate: undefined };
-        }
+        const today = getZonedTime(new Date(), timeZone).dateKey;
+        const yesterday = addDays(today, -1);
+        if (datePreset === 'today') return { startDate: today, endDate: today };
+        if (datePreset === 'yesterday') return { startDate: yesterday, endDate: yesterday };
+        if (datePreset === '7days') return { startDate: addDays(today, -6), endDate: undefined };
         return { startDate: undefined, endDate: undefined };
-    }, [datePreset]);
+    }, [datePreset, timeZone]);
 
     const { data: orders, isLoading } = useOrderHistory(tenantId, {
         status: statusFilter,
@@ -176,7 +180,7 @@ export function OrderHistoryView({ tenantId, currency = 'USD' }: OrderHistoryVie
                             <tbody className="divide-y divide-[#E7E5E0] dark:divide-[#232327]">
                                 {orderList.map((order) => {
                                     const shortId = `#${order.id.slice(-4).toUpperCase()}`;
-                                    const dateStr = new Date(order.createdAt).toLocaleString(undefined, {
+                                    const dateStr = formatVenueDateTime(order.createdAt, timeZone, {
                                         month: 'short',
                                         day: 'numeric',
                                         hour: '2-digit',
@@ -262,6 +266,7 @@ export function OrderHistoryView({ tenantId, currency = 'USD' }: OrderHistoryVie
 
             {/* Modal for Order Details */}
             <OrderDetailsModal
+                timeZone={timeZone}
                 open={!!selectedOrder}
                 onClose={() => setSelectedOrder(null)}
                 order={selectedOrder}

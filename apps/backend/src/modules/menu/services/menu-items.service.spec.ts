@@ -95,6 +95,6 @@ describe('CategoriesService.getPublicMenuBySlug', () => {
         );
 
         await service.getPublicMenuBySlug('own');
-        expect(itemsWhere).toEqual({ tenantId: 'own' });
+        expect(itemsWhere).toEqual({ tenantId: 'own', deletedAt: null });
     });
 });

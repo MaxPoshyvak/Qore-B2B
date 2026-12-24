@@ -69,7 +69,11 @@ export default function GuestBookingPage() {
 
                 <div className="mt-6">
                     {created ? (
-                        <ReservationConfirmation reservation={created} onReset={() => setCreated(null)} />
+                        <ReservationConfirmation
+                            reservation={created}
+                            timeZone={tenant?.settings?.timezone}
+                            onReset={() => setCreated(null)}
+                        />
                     ) : (
                         <BookingForm slug={resolvedSlug} onSuccess={setCreated} />
                     )}

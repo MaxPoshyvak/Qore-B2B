@@ -4,7 +4,16 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown, Clock, Copy, MapPin, Phone, Wifi } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { PublicTenantResponse } from '@my-app/types';
+import {
+    DEFAULT_TIME_ZONE,
+    getZonedTime,
+    normalizeWorkingHours,
+    WEEKDAYS,
+    type OpeningDay,
+    type OpeningHours,
+    type PublicTenantResponse,
+    type Weekday,
+} from '@my-app/types';
 
 import { EASE } from '@/shared/config/animations';
 import { body, mono } from '@/shared/lib/fonts';
@@ -12,8 +21,10 @@ import { GlowCard } from '@/shared/ui/GlowCard';
 import { TiltCard } from '@/shared/ui/TiltCard';
 
 import { useCopyToClipboard } from '../lib/useCopyToClipboard';
-import { parseWorkingHours } from '../lib/venue-hours';
 import { fadeUpItem } from './ActionCard';
+
+/** The week starts on Monday. */
+const WEEK_FROM_MONDAY: Weekday[] = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
 
 function CardIcon({ icon: Icon, glow = '59,130,246' }: { icon: React.ReactNode; glow?: string }) {
     return (
@@ -59,8 +70,8 @@ export function VenueActionGrid({ tenant, mapsUrl }: VenueActionGridProps) {
     const phone = settings?.phone ?? null; // Припускаємо, що телефон є у settings
     const hasWifi = Boolean(settings?.wifiSsid);
 
-    const schedule = parseWorkingHours(settings?.workingHours);
-    const today = schedule ? Object.values(schedule).find((d) => d.isToday) : null;
+    const hours = normalizeWorkingHours(settings?.workingHours);
+    const today = WEEKDAYS[getZonedTime(new Date(), settings?.timezone ?? DEFAULT_TIME_ZONE).weekday];
 
     const cards: React.ReactNode[] = [];
 
@@ -164,7 +175,7 @@ export function VenueActionGrid({ tenant, mapsUrl }: VenueActionGridProps) {
         <motion.div key="hours" variants={fadeUpItem} className="col-span-full">
             <TiltCard strength={5}>
                 <GlowCard variant="glass" className="h-full p-5">
-                    <WorkingHoursCard schedule={schedule} todayLabel={today?.label ?? null} />
+                    <WorkingHoursCard hours={hours} today={today} />
                 </GlowCard>
             </TiltCard>
         </motion.div>,
@@ -183,18 +194,12 @@ export function VenueActionGrid({ tenant, mapsUrl }: VenueActionGridProps) {
     );
 }
 
-// Компонент WorkingHoursCard і функція formatToday
-function WorkingHoursCard({
-    schedule,
-    todayLabel,
-}: {
-    schedule: ReturnType<typeof parseWorkingHours>;
-    todayLabel: string | null;
-}) {
+// Компонент WorkingHoursCard і функція formatDay
+function WorkingHoursCard({ hours, today }: { hours: OpeningHours; today: Weekday }) {
     const t = useTranslations('venue');
     const [open, setOpen] = useState(false);
 
-    if (!schedule) {
+    if (Object.keys(hours).length === 0) {
         return (
             <div className="flex items-start gap-4">
                 <CardIcon icon={<Clock size={20} strokeWidth={1.9} />} glow="16,185,129" />
@@ -207,8 +212,6 @@ function WorkingHoursCard({
             </div>
         );
     }
-
-    const days = Object.values(schedule);
 
     return (
         <div>
@@ -224,7 +227,7 @@ function WorkingHoursCard({
                             {t('workingHours')}
                         </h3>
                         <p className="mt-0.5 text-[13px] text-[#6B6A65] dark:text-[#94938D]">
-                            {todayLabel ? t('today', { hours: formatToday(schedule, t('closed')) }) : t('tapToViewSchedule')}
+                            {t('today', { hours: formatDay(hours[today]) ?? t('closed') })}
                         </p>
                     </div>
                 </div>
@@ -242,23 +245,21 @@ function WorkingHoursCard({
                         transition={{ duration: 0.35, ease: EASE }}
                         className="overflow-hidden">
                         <div className="mt-4 border-t border-black/5 pt-4 dark:border-white/10">
-                            {days.map((day) => (
-                                <li key={day.key} className="flex items-center justify-between py-1.5">
+                            {WEEK_FROM_MONDAY.map((day) => (
+                                <li key={day} className="flex items-center justify-between py-1.5">
                                     <span
                                         className={`${body.className} text-[13px] ${
-                                            day.isToday
+                                            day === today
                                                 ? 'font-semibold text-[#0A0A0C] dark:text-[#F5F4F2]'
                                                 : 'text-[#6B6A65] dark:text-[#94938D]'
                                         }`}>
-                                        {t(`days.${day.key}` as any)}
+                                        {t(`days.${day}` as any)}
                                     </span>
                                     <span
                                         className={`${mono.className} text-[12px] tabular-nums ${
-                                            day.isOpen ? 'text-[#04916C] dark:text-[#10B981]' : 'text-[#A8A6A0]'
+                                            hours[day]?.isOpen ? 'text-[#04916C] dark:text-[#10B981]' : 'text-[#A8A6A0]'
                                         }`}>
-                                        {day.isOpen && day.openTime && day.closeTime
-                                            ? `${day.openTime} – ${day.closeTime}`
-                                            : t('closed')}
+                                        {formatDay(hours[day]) ?? t('closed')}
                                     </span>
                                 </li>
                             ))}
@@ -270,8 +271,6 @@ function WorkingHoursCard({
     );
 }
 
-function formatToday(schedule: NonNullable<ReturnType<typeof parseWorkingHours>>, closedLabel: string): string {
-    const today = Object.values(schedule).find((d) => d.isToday);
-    if (!today) return closedLabel;
-    return today.isOpen && today.openTime && today.closeTime ? `${today.openTime} – ${today.closeTime}` : closedLabel;
+function formatDay(day: OpeningDay | undefined): string | null {
+    return day?.isOpen && day.openTime && day.closeTime ? `${day.openTime} – ${day.closeTime}` : null;
 }

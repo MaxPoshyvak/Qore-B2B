@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Check, Link2, Loader2, Rocket, Wand2 } from 'lucide-react';
 
-import { CreateTenantSchema, EMAIL_NOT_VERIFIED_MESSAGE, type CreateTenantDTO } from '@my-app/types';
+import { CreateTenantSchema, EMAIL_NOT_VERIFIED_MESSAGE, getDeviceTimeZone, type CreateTenantDTO } from '@my-app/types';
 import { cyrillicToSlug } from '@/shared/lib/utils';
 import { display } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
@@ -118,7 +118,7 @@ export function OnboardingForm() {
         setPhase('loading');
 
         try {
-            await createTenant(values);
+            await createTenant({ ...values, timezone: getDeviceTimeZone() });
             setPhase('success');
         } catch (err) {
             setPhase('idle');

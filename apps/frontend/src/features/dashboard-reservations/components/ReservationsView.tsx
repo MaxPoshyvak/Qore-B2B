@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CalendarDays, CalendarX, Clock } from 'lucide-react';
@@ -12,26 +12,17 @@ import { useTables } from '@/features/dashboard-tables/hooks/useTables';
 import { useTenantReservations, useUpdateReservation } from '@/features/reservations/hooks/useReservations';
 import { ReservationCard } from '@/features/reservations/components/ReservationCard';
 import { InfoTooltip } from '@/shared/ui/Tooltip';
-import type { ReservationResponse } from '@my-app/types';
+import { addDays, DEFAULT_TIME_ZONE, getZonedTime, type ReservationResponse } from '@my-app/types';
 
-function dateKey(iso: string): string {
-    const d = new Date(iso);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function buildFutureDays(): { key: string; weekday: string; day: string }[] {
-    const days: { key: string; weekday: string; day: string }[] = [];
-    const base = new Date();
-    for (let i = 1; i <= 14; i++) {
-        const d = new Date(base);
-        d.setDate(base.getDate() + i);
-        days.push({
-            key: dateKey(d.toISOString()),
-            weekday: d.toLocaleDateString(undefined, { weekday: 'short' }),
-            day: String(d.getDate()),
-        });
-    }
-    return days;
+function buildFutureDays(today: string): { key: string; weekday: string; day: string }[] {
+    return Array.from({ length: 14 }, (_, index) => {
+        const key = addDays(today, index + 1);
+        return {
+            key,
+            weekday: new Date(`${key}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' }),
+            day: String(Number(key.slice(8))),
+        };
+    });
 }
 
 /**
@@ -62,15 +53,18 @@ export function ReservationsView({ slug }: { slug: string }) {
     const [selectedFuture, setSelectedFuture] = useState<string | null>(null);
     const [completingId, setCompletingId] = useState<string | null>(null);
 
-    const todayKey = dateKey(new Date().toISOString());
+    // Days follow the clock of the venue, also when the owner is travelling.
+    const timeZone = tenant?.data.settings?.timezone ?? DEFAULT_TIME_ZONE;
+    const dateKey = useCallback((iso: string) => getZonedTime(new Date(iso), timeZone).dateKey, [timeZone]);
+    const todayKey = getZonedTime(new Date(), timeZone).dateKey;
 
     const { today, future } = useMemo(() => {
         const todayList = reservations.filter((r) => dateKey(r.reservedAt) === todayKey);
         const futureList = reservations.filter((r) => dateKey(r.reservedAt) > todayKey);
         return { today: todayList, future: futureList };
-    }, [reservations, todayKey]);
+    }, [reservations, todayKey, dateKey]);
 
-    const futureDays = useMemo(() => buildFutureDays(), []);
+    const futureDays = useMemo(() => buildFutureDays(todayKey), [todayKey]);
 
     const activeFuture =
         selectedFuture ??
@@ -116,6 +110,7 @@ export function ReservationsView({ slug }: { slug: string }) {
                                 <ReservationCard
                                     key={r.id}
                                     reservation={r}
+                                    timeZone={timeZone}
                                     tables={tables}
                                     onAssign={(tableId) => handleAssign(r.id, tableId)}
                                     isAssigning={update.isPending && completingId !== r.id}
@@ -172,6 +167,7 @@ export function ReservationsView({ slug }: { slug: string }) {
                                 <ReservationCard
                                     key={r.id}
                                     reservation={r}
+                                    timeZone={timeZone}
                                     tables={tables}
                                     onAssign={(tableId) => handleAssign(r.id, tableId)}
                                     isAssigning={update.isPending && completingId !== r.id}

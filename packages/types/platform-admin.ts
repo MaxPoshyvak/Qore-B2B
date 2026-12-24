@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { timeZoneSchema } from './time';
 
 export const platformTrackHitSchema = z.object({
     path: z.string().min(1),
@@ -137,6 +138,7 @@ export const fastVenueInputSchema = z.object({
         coverUrl: z.string().optional().nullable(),
         coverImage: z.string().optional().nullable(),
         currency: z.string().optional().default('USD'),
+        timezone: timeZoneSchema.optional(),
         phone: z.string().optional().nullable(),
         address: z.string().optional().nullable(),
         instagramUrl: z.string().optional().nullable(),
