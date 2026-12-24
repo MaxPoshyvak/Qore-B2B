@@ -1,0 +1,45 @@
+# Production backend on the Oracle Cloud VM. Started by deploy/deploy.sh, see docs/deploy-oracle.md.
+# HTTPS is handled by the shared proxy in /opt/proxy (installed with Project Hub).
+# Secrets live only on the VM in /opt/qore/env, never in the repo.
+
+name: qore
+
+services:
+    api:
+        image: qore:${IMAGE_TAG:?set by deploy.sh}
+        pull_policy: never
+        init: true
+        restart: unless-stopped
+        mem_limit: 1g
+        working_dir: /app/apps/backend
+        command: ['node', 'dist/main']
+        networks:
+            proxy:
+                aliases: [qore-api]
+        env_file:
+            - path: /opt/qore/env/api.env
+              format: raw
+        environment:
+            NODE_ENV: production
+            PORT: '4000'
+        healthcheck:
+            # The Swagger page: it is not rate limited and does not touch the database.
+            test:
+                - CMD
+                - node
+                - -e
+                - "fetch('http://127.0.0.1:4000/api-docs').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+            interval: 30s
+            timeout: 10s
+            retries: 3
+            start_period: 60s
+            start_interval: 2s
+        logging:
+            driver: json-file
+            options:
+                max-size: 10m
+                max-file: '3'
+
+networks:
+    proxy:
+        external: true

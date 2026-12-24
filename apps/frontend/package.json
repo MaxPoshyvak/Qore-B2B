@@ -10,6 +10,7 @@
         "lint": "next lint"
     },
     "dependencies": {
+        "hubsnag": "^0.1.0",
         "@hookform/resolvers": "^5.7.1",
         "@my-app/database": "*",
         "@my-app/types": "*",
