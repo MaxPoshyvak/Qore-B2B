@@ -51,7 +51,7 @@ function getInstagramPitchPreview(parsedData: any): { pitch: string; slug: strin
             .replace(/\[slug\]/gi, computedSlug)
             .replace(/\{slug\}/gi, computedSlug);
     } else {
-        pitchText = `Hey ${parsedData.venue.name} team! Love the vibe and dishes at your spot.\n\nNoticed that guests checking your menu on mobile usually have to tap through Instagram story highlights or zoom into PDF links to see what you offer.\n\nI put together a clean, lightning-fast digital menu prototype for ${parsedData.venue.name} using Qore:\n👉 ${targetUrl}\n\nLoads in 0.3s, has instant category filters, dish photos, and allergen tags.\n\nWould love to give you free full access for a month if you find it helpful for your guests—no strings attached!`;
+        pitchText = `Hey ${parsedData.venue.name} team! Love the vibe and dishes at your spot.\n\nNoticed that guests checking your menu on mobile usually have to tap through Instagram story highlights or zoom into PDF links to see what you offer.\n\nI put together a clean digital menu prototype for ${parsedData.venue.name} using Qore:\n👉 ${targetUrl}\n\nIt has category filters, dish photos, and allergen tags.\n\nWould love to give you free full access for a month if you find it helpful for your guests—no strings attached!`;
     }
 
     return {
