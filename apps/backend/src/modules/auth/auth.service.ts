@@ -124,16 +124,9 @@ export class AuthService {
         const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
         if (!user) throw new NotFoundException('Account not found');
 
+        // Tokens are only ever issued for a valid code. A verified account must log in with its password.
         if (user.isEmailVerified) {
-            const tokens = await this.generateTokens(user.id, user.email);
-            return {
-                success: true,
-                data: {
-                    user: { id: user.id, name: user.name, email: user.email, image: user.image },
-                    accessToken: tokens.accessToken,
-                    refreshToken: tokens.refreshToken,
-                },
-            };
+            throw new BadRequestException('This email is already verified. Please log in.');
         }
 
         if (!user.emailVerifyOtp || !user.emailVerifyExpiresAt) {
