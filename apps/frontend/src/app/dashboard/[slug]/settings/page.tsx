@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 
 import { useGetTenantBySlug } from '@/entities/tenant/hooks/useTenants';
 import { SettingsForm } from '@/features/dashboard-settings/components/SettingsForm';
-import type { PublicTenantResponse } from '@my-app/types';
+import type { OwnerTenantResponse } from '@my-app/types';
 
 export default function VenueSettingsPage() {
     const { slug } = useParams<{ slug: string }>();
@@ -18,7 +18,7 @@ export default function VenueSettingsPage() {
     return (
         <SettingsForm
             slug={resolvedSlug}
-            initialData={(data?.data as PublicTenantResponse) ?? ({} as PublicTenantResponse)}
+            initialData={(data?.data as OwnerTenantResponse) ?? ({} as OwnerTenantResponse)}
         />
     );
 }

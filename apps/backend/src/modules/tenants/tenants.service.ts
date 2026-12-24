@@ -5,6 +5,7 @@ import { PrismaService } from 'src/modules/prisma/prisma.service';
 import {
     DEFAULT_THEME_CONFIG,
     isReservedSlug,
+    OwnerTenantResponse,
     PublicTenantResponse,
     SuccessResponse,
     THEME_PRESETS,
@@ -14,6 +15,32 @@ import {
 } from '@my-app/types';
 import { Prisma, Tenant, TenantTheme } from '@my-app/database';
 
+/** Explicit allowlist: a new column stays private until it is added here. */
+const PUBLIC_TENANT_SELECT = {
+    id: true,
+    name: true,
+    slug: true,
+    subscriptionPlan: true,
+    settings: {
+        select: {
+            description: true,
+            logoUrl: true,
+            coverUrl: true,
+            phone: true,
+            address: true,
+            instagramUrl: true,
+            googleMapsUrl: true,
+            currency: true,
+            workingHours: true,
+            wifiSsid: true,
+            wifiPassword: true,
+            reservationStepMinutes: true,
+            minReservationTime: true,
+            maxGuestsPerReservation: true,
+        },
+    },
+    activeTheme: { select: { id: true, themeConfig: true } },
+} satisfies Prisma.TenantSelect;
 
 @Injectable()
 export class TenantsService {
@@ -73,7 +100,7 @@ export class TenantsService {
         return { success: true, data: existingTenants };
     }
 
-    async getTenantBySlug(slug: string, userId: string): Promise<SuccessResponse<PublicTenantResponse>> {
+    async getTenantBySlug(slug: string, userId: string): Promise<SuccessResponse<OwnerTenantResponse>> {
         const tenant = await this.prisma.tenant.findUnique({
             where: { slug, ownerId: userId },
             include: { settings: true, activeTheme: true },
@@ -88,13 +115,13 @@ export class TenantsService {
 
     /**
      * Public, auth-free tenant lookup for the B2C venue page. Resolves by slug
-     * only and always joins `settings` and `activeTheme` so guests see hours,
-     * Wi-Fi, location, and customized themes without a JWT.
+     * only and returns just the guest-visible fields (hours, Wi-Fi, location,
+     * theme). KDS credentials, owner and billing data must never leave from here.
      */
     async getPublicTenantBySlug(slug: string): Promise<SuccessResponse<PublicTenantResponse>> {
         const tenant = await this.prisma.tenant.findUnique({
             where: { slug },
-            include: { settings: true, activeTheme: true },
+            select: PUBLIC_TENANT_SELECT,
         });
 
         if (!tenant) {

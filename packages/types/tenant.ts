@@ -2,13 +2,40 @@ import type { Tenant, TenantSettings, TenantTheme } from '@my-app/database';
 import type { ThemeConfig } from './theme';
 
 /**
- * Tenant as returned by the public, unauthenticated `GET /tenants/public/:slug`
- * endpoint. Always includes the `settings` and `activeTheme` relations so the B2C
- * venue page can render hours, Wi-Fi, location, and custom themes without a JWT.
+ * Tenant as returned to its owner by `GET /tenants/by-slug/:slug`. Contains private
+ * data (KDS credentials, billing ids), so it must never be used for a public endpoint.
  */
-export type PublicTenantResponse = Tenant & {
+export type OwnerTenantResponse = Tenant & {
     settings: TenantSettings | null;
     activeTheme?: (TenantTheme & { themeConfig: ThemeConfig | unknown }) | null;
+};
+
+/** Settings any guest may see. New columns stay private until they are listed here. */
+export type PublicTenantSettings = Pick<
+    TenantSettings,
+    | 'description'
+    | 'logoUrl'
+    | 'coverUrl'
+    | 'phone'
+    | 'address'
+    | 'instagramUrl'
+    | 'googleMapsUrl'
+    | 'currency'
+    | 'workingHours'
+    | 'wifiSsid'
+    | 'wifiPassword'
+    | 'reservationStepMinutes'
+    | 'minReservationTime'
+    | 'maxGuestsPerReservation'
+>;
+
+/**
+ * Tenant as returned by the public, unauthenticated `GET /tenants/public/:slug`
+ * endpoint: only what the B2C venue page renders (hours, Wi-Fi, location, theme).
+ */
+export type PublicTenantResponse = Pick<Tenant, 'id' | 'name' | 'slug' | 'subscriptionPlan'> & {
+    settings: PublicTenantSettings | null;
+    activeTheme?: (Pick<TenantTheme, 'id'> & { themeConfig: ThemeConfig | unknown }) | null;
 };
 
 /**
