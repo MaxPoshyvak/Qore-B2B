@@ -106,7 +106,7 @@ export class AuthService {
 
             const tokens = await this.generateTokens(user);
             return { success: true, data: tokens };
-        } catch (e) {
+        } catch {
             throw new UnauthorizedException('Invalid refresh token');
         }
     }

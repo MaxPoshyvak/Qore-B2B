@@ -44,7 +44,7 @@ function sanitizeUrl(rawUrl?: string | null): string | null {
         url = bracketMatch[1];
     }
 
-    url = url.replace(/^['"`\[\(]+|['"`\]\)]+$/g, '').trim();
+    url = url.replace(/^['"`[(]+|['"`\])]+$/g, '').trim();
 
     if (!url.startsWith('http://') && !url.startsWith('https://') && !url.startsWith('/')) {
         return null;

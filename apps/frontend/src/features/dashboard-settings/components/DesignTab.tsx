@@ -1122,7 +1122,7 @@ export function DesignTab({ slug, initialData }: DesignTabProps) {
                                                 )}
                                                 {previewConfig.cardVariant === 'editorial' && (
                                                     <span className="absolute top-1.5 left-2 rounded-sm bg-stone-900/60 px-1.5 py-0.5 font-serif text-[8px] italic text-[#FED7AA]">
-                                                        ✦ Chef's Choice
+                                                        ✦ Chef&apos;s Choice
                                                     </span>
                                                 )}
                                                 {previewConfig.cardVariant === 'organic' && (

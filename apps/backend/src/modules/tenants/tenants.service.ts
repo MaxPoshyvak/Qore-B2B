@@ -14,7 +14,7 @@ import {
     UpdateTenantSettingsDto,
     UpdateTenantThemeDto,
 } from '@my-app/types';
-import { Prisma, Tenant, TenantTheme } from '@my-app/database';
+import { Prisma, Tenant } from '@my-app/database';
 
 /** Explicit allowlist: a new column stays private until it is added here. */
 const PUBLIC_TENANT_SELECT = {

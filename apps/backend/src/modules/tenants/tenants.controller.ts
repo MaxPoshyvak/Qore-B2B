@@ -1,5 +1,5 @@
 import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { TenantsService } from './tenants.service';
 import { CreateTenantDto, UpdateTenantSettingsDto, UpdateTenantThemeDto } from 'src/modules/tenants/dto/tenants.dto';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';

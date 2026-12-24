@@ -35,7 +35,7 @@ export class MediaService {
                 cloudName: env.CLOUDINARY_CLOUD_NAME,
                 apiKey: env.CLOUDINARY_API_KEY,
             };
-        } catch (error) {
+        } catch {
             throw new InternalServerErrorException('Failed to generate media signature');
         }
     }
