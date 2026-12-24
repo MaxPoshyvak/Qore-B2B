@@ -9,6 +9,7 @@ import {
     ThemeButtonVariant,
     ThemeBadgeVariant,
     GenerateThemeOutput,
+    isCssColor,
 } from '@my-app/types';
 
 export const GENERATE_THEME_SYSTEM_PROMPT = `You are an elite HoReCa Brand Art Director & Digital Menu Theme Architect.
@@ -122,7 +123,7 @@ export function sanitizeAiThemeOutput(raw: any): GenerateThemeOutput {
     const brandStamp = typeof raw.brandStamp === 'string' ? raw.brandStamp.trim().toUpperCase() : undefined;
 
     const sanitizeColor = (val: unknown, fallback: string) =>
-        typeof val === 'string' && (val.startsWith('#') || val.startsWith('rgb')) ? val : fallback;
+        isCssColor(val) ? val : fallback;
 
     const light = {
         primary: sanitizeColor(raw.light?.primary, '#2563EB'),
