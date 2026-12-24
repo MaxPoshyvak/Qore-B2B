@@ -39,6 +39,11 @@ function getFormatter(timeZone: string): Intl.DateTimeFormat {
     return formatter;
 }
 
+/** The name of the zone this browser or server knows, safe to pass to `Intl`. */
+export function resolveTimeZone(timeZone: string): string {
+    return getFormatter(timeZone).resolvedOptions().timeZone;
+}
+
 export function isTimeZone(value: string): boolean {
     return createFormatter(value) !== null || value in LEGACY_TIME_ZONES;
 }
