@@ -70,6 +70,29 @@ export function parseSelectedModifiers(value: unknown): SelectedModifier[] {
     return parsed;
 }
 
+type ModifierRules = {
+    name: string;
+    minSelections: number;
+    maxSelections: number;
+    options?: { id: string }[];
+};
+
+/** How many options the guest must pick. Never more than the group can offer. */
+export function getRequiredSelections(group: ModifierRules): number {
+    return Math.min(group.minSelections, group.maxSelections, group.options?.length ?? 0);
+}
+
+/** Explains what is wrong with the picked options, or returns null when the dish can be ordered. */
+export function getModifierSelectionError(groups: ModifierRules[], selectedOptionIds: string[]): string | null {
+    for (const group of groups) {
+        const picked = (group.options ?? []).filter((option) => selectedOptionIds.includes(option.id)).length;
+        const required = getRequiredSelections(group);
+        if (picked < required) return `Please choose at least ${required} in "${group.name}"`;
+        if (picked > group.maxSelections) return `Please choose at most ${group.maxSelections} in "${group.name}"`;
+    }
+    return null;
+}
+
 /** Сума надбавок за обрані опції. */
 export function sumModifierAdjustments(modifiers: SelectedModifier[]): number {
     return modifiers.reduce((total, modifier) => {
@@ -216,6 +239,7 @@ export interface PublicMenuVenueResponse {
     coverUrl: string | null;
     currency?: string;
     workingHours?: unknown;
+    timezone?: string;
     subscriptionPlan?: 'free' | 'pro' | 'business';
     activeTheme?: unknown | null;
 }

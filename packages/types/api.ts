@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isReservedSlug } from './tenant';
+import { timeZoneSchema } from './time';
 
 export const CreateTenantSchema = z.object({
     name: z.string().min(2, 'Name is required').max(50, 'Name must be less than 50 characters'),
@@ -10,6 +11,7 @@ export const CreateTenantSchema = z.object({
         .refine((val) => !isReservedSlug(val), {
             message: 'This URL is reserved for system use and cannot be used',
         }),
+    timezone: timeZoneSchema.optional(),
 });
 
 export type CreateTenantDTO = z.infer<typeof CreateTenantSchema>;
@@ -51,6 +53,7 @@ export const updateTenantSettingsSchema = z.object({
     instagramUrl: z.string().url('Please enter a valid URL').optional().or(z.literal('')),
     googleMapsUrl: z.string().url('Please enter a valid URL').optional().or(z.literal('')),
     currency: z.string().optional(),
+    timezone: timeZoneSchema.optional(),
 
     // Guest Services
     wifiSsid: z.string().optional().or(z.literal('')),

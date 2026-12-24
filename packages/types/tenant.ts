@@ -21,6 +21,7 @@ export type PublicTenantSettings = Pick<
     | 'instagramUrl'
     | 'googleMapsUrl'
     | 'currency'
+    | 'timezone'
     | 'workingHours'
     | 'wifiSsid'
     | 'wifiPassword'

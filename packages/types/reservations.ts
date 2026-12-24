@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { normalizeWorkingHours, parseTimeToMinutes, WEEKDAYS } from './opening-hours';
+import { getZonedTime } from './time';
 
 export const RESERVATION_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'] as const;
 export type ReservationStatusType = (typeof RESERVATION_STATUSES)[number];
@@ -12,7 +14,7 @@ export const createReservationSchema = z.object({
     guestName: z.string().trim().min(1, 'Guest name is required').max(100, 'Name is too long'),
     guestPhone: z.string().trim().min(1, 'Phone number is required').max(32, 'Phone number is too long'),
     guestsCount: z.number().int().min(1, 'At least 1 guest').max(50, 'Too many guests for one reservation'),
-    // The offset is required: it tells the server the wall-clock time the guest picked.
+    // The offset is required, so the time always means one exact moment.
     reservedAt: z
         .string()
         .regex(LOCAL_DATE_TIME_PATTERN, 'Reservation time must include a UTC offset')
@@ -79,7 +81,6 @@ export type BookingFormValues = z.infer<typeof bookingFormSchema>;
 /*  Bookable hours                                                    */
 /* ------------------------------------------------------------------ */
 
-const WEEKDAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 const MINUTES_PER_DAY = 24 * 60;
 const DEFAULT_OPEN_MINUTES = 10 * 60;
 const DEFAULT_CLOSE_MINUTES = 22 * 60;
@@ -90,24 +91,16 @@ export interface BookingHours {
     closeMinutes: number;
 }
 
-function parseTimeToMinutes(value: unknown): number | null {
-    const match = typeof value === 'string' ? /^(\d{1,2}):([0-5]\d)$/.exec(value.trim()) : null;
-    if (!match || Number(match[1]) > 23) return null;
-    return Number(match[1]) * 60 + Number(match[2]);
-}
-
 /**
  * Bookable hours of one weekday (0 = Sunday), or null when the venue is closed.
- * Days without configured hours use 10:00-22:00. Venues created by the seed or the
- * fast-venue tool store `open`/`close` instead of `openTime`/`closeTime`.
+ * Days without configured hours use 10:00-22:00.
  */
 export function getBookingHours(workingHours: unknown, weekday: number): BookingHours | null {
-    const week = (workingHours ?? {}) as Record<string, Record<string, unknown> | null | undefined>;
-    const day = week[WEEKDAY_KEYS[weekday]];
+    const day = normalizeWorkingHours(workingHours)[WEEKDAYS[weekday]];
     if (day?.isOpen === false) return null;
 
-    const openMinutes = parseTimeToMinutes(day?.openTime ?? day?.open) ?? DEFAULT_OPEN_MINUTES;
-    const closeMinutes = parseTimeToMinutes(day?.closeTime ?? day?.close) ?? DEFAULT_CLOSE_MINUTES;
+    const openMinutes = parseTimeToMinutes(day?.openTime) ?? DEFAULT_OPEN_MINUTES;
+    const closeMinutes = parseTimeToMinutes(day?.closeTime) ?? DEFAULT_CLOSE_MINUTES;
 
     return {
         openMinutes,
@@ -116,17 +109,16 @@ export function getBookingHours(workingHours: unknown, weekday: number): Booking
 }
 
 /**
- * Finds the opening period a reservation falls into, judged by the wall-clock part of
- * `reservedAt`. After midnight it may still belong to the previous evening. Returns null
- * when the venue is closed at that time.
+ * Finds the opening period a reservation falls into, by the venue's own clock. After
+ * midnight it may still belong to the previous evening. Returns null when the venue is
+ * closed at that time.
  */
 export function findBookingPeriod(
     workingHours: unknown,
-    reservedAt: string,
+    reservedAt: Date,
+    timeZone: string,
 ): (BookingHours & { minutes: number }) | null {
-    const [year, month, day, hour, minute] = reservedAt.split(/[-T:]/).map(Number);
-    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-    const minutes = hour * 60 + minute;
+    const { weekday, minutes } = getZonedTime(reservedAt, timeZone);
 
     const candidates = [
         { hours: getBookingHours(workingHours, weekday), minutes },

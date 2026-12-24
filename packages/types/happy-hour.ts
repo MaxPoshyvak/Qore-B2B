@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { parseTimeToMinutes } from './opening-hours';
+import { addDays, getZonedTime, zonedTimeToDate } from './time';
 
 // Тип знижки (синхронізовано з enum DiscountType у Prisma)
 export const DISCOUNT_TYPES = ['PERCENTAGE', 'FIXED'] as const;
@@ -73,6 +75,32 @@ export interface HappyHourRuleResponse {
     isActive: boolean;
     categories: HappyHourLinkedEntity[];
     items: HappyHourLinkedEntity[];
+    /** Time zone of the venue: `daysOfWeek`, `startTime` and `endTime` follow its clock. */
+    timeZone: string;
     createdAt: string;
     updatedAt: string;
+}
+
+/**
+ * When the current run of the rule ends, or null when it is not active at `now`.
+ * A rule such as Friday 22:00-02:00 belongs to Friday, also after midnight.
+ */
+export function getActiveHappyHourEnd(
+    rule: Pick<HappyHourRuleResponse, 'daysOfWeek' | 'startTime' | 'endTime'>,
+    now: Date,
+    timeZone: string,
+): Date | null {
+    const start = parseTimeToMinutes(rule.startTime);
+    const end = parseTimeToMinutes(rule.endTime);
+    if (start === null || end === null || start === end) return null;
+
+    const { dateKey, weekday, minutes } = getZonedTime(now, timeZone);
+    const startsToday = rule.daysOfWeek.includes(weekday);
+
+    if (end > start) {
+        return startsToday && minutes >= start && minutes < end ? zonedTimeToDate(dateKey, end, timeZone) : null;
+    }
+    if (startsToday && minutes >= start) return zonedTimeToDate(addDays(dateKey, 1), end, timeZone);
+    if (rule.daysOfWeek.includes((weekday + 6) % 7) && minutes < end) return zonedTimeToDate(dateKey, end, timeZone);
+    return null;
 }
