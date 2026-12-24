@@ -138,6 +138,8 @@ export class CategoriesService {
             orderBy: { sortOrder: 'asc' },
             include: {
                 items: {
+                    // Never show a dish another venue managed to attach to this category.
+                    where: { tenantId: tenant.id },
                     orderBy: { sortOrder: 'asc' },
                     // Модифікатори потрібні гостю, щоб зібрати страву у
                     // GuestItemModal (розмір, топінги тощо) перед додаванням.
