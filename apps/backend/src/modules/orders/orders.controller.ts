@@ -1,8 +1,8 @@
 import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { OrdersService } from './orders.service';
-import { CreateOrderDto, OrderResponse, PublicOrderResponse, SuccessResponse, UpdateOrderStatusDto } from '@my-app/types';
-import { OrderHistoryQueryDto } from './dto/orders.dto';
+import type { OrderResponse, PublicOrderResponse, SuccessResponse } from '@my-app/types';
+import { CreateOrderDto, OrderHistoryQueryDto, UpdateOrderStatusDto } from './dto/orders.dto';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { TenantGuard } from 'src/common/guards/tenant.guard';
 import { Public } from 'src/common/decorators/public.decorator';

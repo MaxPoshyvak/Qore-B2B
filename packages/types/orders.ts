@@ -27,6 +27,9 @@ export const updateOrderStatusSchema = z.object({
 
 export type UpdateOrderStatusDto = z.infer<typeof updateOrderStatusSchema>;
 
+/** The most orders one history request returns. */
+export const ORDER_HISTORY_MAX_LIMIT = 200;
+
 const dateStringSchema = z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Invalid date');
 
 export const orderHistoryQuerySchema = z.object({
@@ -35,7 +38,12 @@ export const orderHistoryQuerySchema = z.object({
     /** A calendar day of the venue (YYYY-MM-DD) or an exact ISO time. */
     startDate: dateStringSchema.optional(),
     endDate: dateStringSchema.optional(),
-    limit: z.coerce.number().optional().default(50),
+    limit: z.coerce
+        .number()
+        .int()
+        .positive()
+        .default(50)
+        .transform((limit) => Math.min(limit, ORDER_HISTORY_MAX_LIMIT)),
 });
 
 export type OrderHistoryQueryDto = z.infer<typeof orderHistoryQuerySchema>;

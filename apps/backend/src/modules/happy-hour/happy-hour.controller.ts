@@ -3,12 +3,8 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@n
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { TenantGuard } from 'src/common/guards/tenant.guard';
 import { Public } from 'src/common/decorators/public.decorator';
-import {
-    CreateHappyHourDto,
-    HappyHourRuleResponse,
-    SuccessResponse,
-    UpdateHappyHourDto,
-} from '@my-app/types';
+import type { HappyHourRuleResponse, SuccessResponse } from '@my-app/types';
+import { CreateHappyHourDto, UpdateHappyHourDto } from './dto/happy-hour.dto';
 import { HappyHourService } from './happy-hour.service';
 
 @Controller()
