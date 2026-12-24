@@ -13,15 +13,15 @@
         "build": "bunx prisma generate && bunx tsc -p tsconfig.json"
     },
     "dependencies": {
-        "@prisma/adapter-pg": "latest",
-        "@prisma/client": "7.10.0",
-        "@prisma/client-runtime-utils": "latest",
-        "@types/node": "^26.2.0",
+        "@prisma/adapter-pg": "7.10.1",
+        "@prisma/client": "7.10.1",
+        "@prisma/client-runtime-utils": "7.10.1",
+        "@types/node": "^26.6.12",
         "dotenv": "^17.4.2",
-        "pg": "latest"
+        "pg": "^8.23.1"
     },
     "devDependencies": {
-        "prisma": "7.10.0",
-        "typescript": "^6.0.0"
+        "prisma": "7.10.1",
+        "typescript": "^6.0.3"
     }
 }
