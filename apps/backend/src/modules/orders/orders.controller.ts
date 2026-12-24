@@ -1,3 +1,4 @@
+import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { OrdersService } from './orders.service';
 import { CreateOrderDto, OrderResponse, PublicOrderResponse, SuccessResponse, UpdateOrderStatusDto } from '@my-app/types';
@@ -31,6 +32,7 @@ export class OrdersController {
     // Публічний трекінг замовлення гостем (без автентифікації)
     @Public()
     @Get('public/:orderId')
+    @SharedNetworkThrottle()
     async getPublicOrder(
         @Param('orderId') orderId: string,
     ): Promise<SuccessResponse<PublicOrderResponse>> {

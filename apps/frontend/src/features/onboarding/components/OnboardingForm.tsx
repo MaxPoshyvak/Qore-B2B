@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Check, Link2, Loader2, Rocket, Wand2 } from 'lucide-react';
 
-import { CreateTenantSchema, type CreateTenantDTO } from '@my-app/types';
+import { CreateTenantSchema, EMAIL_NOT_VERIFIED_MESSAGE, type CreateTenantDTO } from '@my-app/types';
 import { cyrillicToSlug } from '@/shared/lib/utils';
 import { display } from '@/shared/lib/fonts';
 import { EASE } from '@/shared/config/animations';
@@ -123,6 +123,11 @@ export function OnboardingForm() {
         } catch (err) {
             setPhase('idle');
             const message = err instanceof Error ? err.message : 'Failed to create your venue. Try again.';
+
+            if (message === EMAIL_NOT_VERIFIED_MESSAGE) {
+                router.push('/auth/verify-email');
+                return;
+            }
 
             if (SLUG_TAKEN_PATTERN.test(message)) {
                 setError('slug', {

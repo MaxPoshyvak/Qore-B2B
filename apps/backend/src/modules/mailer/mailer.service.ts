@@ -23,7 +23,6 @@ export class MailerService {
     }
 
     async sendVerificationEmail(input: { email: string; name: string | null; otp: string; magicLink: string }) {
-        this.logger.log(`📧 [Verification] Code: ${input.otp} | Link: ${input.magicLink} -> To: ${input.email}`);
         const firstName = input.name?.split(' ')[0] ?? 'there';
 
         const html = this.buildVerificationTemplate({
@@ -39,15 +38,14 @@ export class MailerService {
                 subject: 'Verify your Qore email',
                 html,
             });
-            this.logger.log(`✅ Verification email sent to ${input.email}`);
+            this.logger.log(`✅ Verification email sent`);
         } catch (error) {
             const msg = error instanceof Error ? error.message : String(error);
-            this.logger.error(`❌ Failed to send verification email to ${input.email}: ${msg}`);
+            this.logger.error(`❌ Failed to send verification email: ${msg}`);
         }
     }
 
     async sendPasswordResetEmail(input: { email: string; name: string | null; resetLink: string }) {
-        this.logger.log(`🔑 [Password Reset] Link: ${input.resetLink} -> To: ${input.email}`);
         const firstName = input.name?.split(' ')[0] ?? 'there';
 
         const html = this.buildPasswordResetTemplate({
@@ -62,10 +60,10 @@ export class MailerService {
                 subject: 'Reset your Qore password',
                 html,
             });
-            this.logger.log(`✅ Password reset email sent to ${input.email}`);
+            this.logger.log(`✅ Password reset email sent`);
         } catch (error) {
             const msg = error instanceof Error ? error.message : String(error);
-            this.logger.error(`❌ Failed to send password reset email to ${input.email}: ${msg}`);
+            this.logger.error(`❌ Failed to send password reset email: ${msg}`);
         }
     }
 

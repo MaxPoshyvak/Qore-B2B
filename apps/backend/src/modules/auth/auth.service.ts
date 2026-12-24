@@ -7,6 +7,8 @@ import * as crypto from 'crypto';
 import { RegisterDto, LoginDto, VerifyOtpDto, ResendCodeDto, ForgotPasswordDto, ResetPasswordDto } from './dto/auth.dto';
 import { env } from '../../config/env';
 import { AuthSuccessResponse, VerificationSentResponse } from '@my-app/types';
+import { User } from '@my-app/database';
+import { AuthTokenPayload } from './auth-token';
 
 const RESET_TTL_MS = 15 * 60 * 1000;
 
@@ -23,13 +25,28 @@ export class AuthService {
         private readonly mailer: MailerService,
     ) {}
 
-    private async generateTokens(userId: string, email: string) {
-        const payload = { sub: userId, email };
+    private async generateTokens(user: Pick<User, 'id' | 'email' | 'password'>) {
+        const accessPayload: AuthTokenPayload = { sub: user.id, email: user.email, type: 'access' };
+        const refreshPayload: AuthTokenPayload = {
+            sub: user.id,
+            email: user.email,
+            type: 'refresh',
+            passwordVersion: this.getPasswordVersion(user.password),
+        };
         const [accessToken, refreshToken] = await Promise.all([
-            this.jwtService.signAsync(payload, { secret: env.JWT_SECRET, expiresIn: '15m' }),
-            this.jwtService.signAsync(payload, { secret: env.JWT_SECRET, expiresIn: '30d' }),
+            this.jwtService.signAsync(accessPayload, { secret: env.JWT_SECRET, expiresIn: '15m' }),
+            this.jwtService.signAsync(refreshPayload, { secret: env.JWT_SECRET, expiresIn: '30d' }),
         ]);
         return { accessToken, refreshToken };
+    }
+
+    /** Changes together with the password, so a new password ends every older session. */
+    private getPasswordVersion(passwordHash: string | null): string {
+        return crypto
+            .createHmac('sha256', env.JWT_SECRET)
+            .update(`password-version:${passwordHash ?? ''}`)
+            .digest('base64url')
+            .slice(0, 22);
     }
 
     async register(dto: RegisterDto): Promise<AuthSuccessResponse> {
@@ -43,7 +60,7 @@ export class AuthService {
 
         await this.issueAndSendVerification(user.id, user.email, user.name);
 
-        const tokens = await this.generateTokens(user.id, user.email);
+        const tokens = await this.generateTokens(user);
 
         return {
             success: true,
@@ -62,7 +79,7 @@ export class AuthService {
         const isPasswordValid = await bcrypt.compare(dto.password, user.password);
         if (!isPasswordValid) throw new UnauthorizedException('Invalid credentials');
 
-        const tokens = await this.generateTokens(user.id, user.email);
+        const tokens = await this.generateTokens(user);
 
         return {
             success: true,
@@ -77,11 +94,17 @@ export class AuthService {
     // Для рефрешу можна створити окремий тип, наприклад RefreshSuccessResponse в @my-app/types
     async refreshTokens(refreshToken: string) {
         try {
-            const payload = await this.jwtService.verifyAsync(refreshToken, { secret: env.JWT_SECRET });
-            const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
-            if (!user) throw new UnauthorizedException('Invalid refresh token');
+            const payload = await this.jwtService.verifyAsync<AuthTokenPayload>(refreshToken, {
+                secret: env.JWT_SECRET,
+            });
+            if (payload.type !== 'refresh') throw new UnauthorizedException('Invalid refresh token');
 
-            const tokens = await this.generateTokens(user.id, user.email);
+            const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+            if (!user || payload.passwordVersion !== this.getPasswordVersion(user.password)) {
+                throw new UnauthorizedException('Invalid refresh token');
+            }
+
+            const tokens = await this.generateTokens(user);
             return { success: true, data: tokens };
         } catch (e) {
             throw new UnauthorizedException('Invalid refresh token');
@@ -116,7 +139,7 @@ export class AuthService {
 
         // Fire-and-forget in background so register & resend-code HTTP responses return instantly
         this.mailer.sendVerificationEmail({ email, name, otp, magicLink }).catch((err) => {
-            this.logger.error(`Failed to send verification email to ${email}: ${err.message}`);
+            this.logger.error(`Failed to send verification email: ${err.message}`);
         });
     }
 
@@ -174,7 +197,7 @@ export class AuthService {
             },
         });
 
-        const tokens = await this.generateTokens(user.id, user.email);
+        const tokens = await this.generateTokens(user);
         return {
             success: true,
             data: {
@@ -244,7 +267,7 @@ export class AuthService {
 
             const resetLink = `${env.FRONTEND_URL}/api/auth/reset-link?token=${rawToken}`;
             this.mailer.sendPasswordResetEmail({ email: user.email, name: user.name, resetLink }).catch((err) => {
-                this.logger.error(`Failed to send password reset email to ${user.email}: ${err.message}`);
+                this.logger.error(`Failed to send password reset email: ${err.message}`);
             });
         }
 
@@ -270,7 +293,8 @@ export class AuthService {
                 where: { id: record.userId },
                 data: { password: hashedPassword },
             }),
-            this.prisma.passwordResetToken.delete({ where: { id: record.id } }),
+            // Older reset links must not outlive the change either.
+            this.prisma.passwordResetToken.deleteMany({ where: { userId: record.userId } }),
         ]);
 
         return { success: true, message: 'Your password has been reset. You can now log in.' };

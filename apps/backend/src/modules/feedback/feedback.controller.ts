@@ -1,3 +1,4 @@
+import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { TenantGuard } from 'src/common/guards/tenant.guard';
@@ -38,6 +39,7 @@ export class FeedbackController {
     // Публічний список опублікованих відгуків для сторінки веню
     @Public()
     @Get('public/feedback/:slug')
+    @SharedNetworkThrottle()
     async getPublicFeedbacks(
         @Param('slug') slug: string,
     ): Promise<SuccessResponse<PublicFeedbackResponse[]>> {

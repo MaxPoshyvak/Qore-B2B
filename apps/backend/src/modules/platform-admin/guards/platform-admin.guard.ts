@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
+import { env } from '../../../config/env';
 
 @Injectable()
 export class PlatformAdminGuard implements CanActivate {
@@ -15,8 +16,7 @@ export class PlatformAdminGuard implements CanActivate {
         }
 
         try {
-            const secret = process.env.JWT_SECRET || 'platform_admin_super_secret';
-            const payload = this.jwtService.verify(token, { secret });
+            const payload = this.jwtService.verify(token, { secret: env.JWT_SECRET });
 
             if (payload?.role !== 'PLATFORM_OWNER') {
                 throw new UnauthorizedException('Insufficient platform privileges');

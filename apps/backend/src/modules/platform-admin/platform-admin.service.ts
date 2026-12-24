@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { randomBytes, randomInt } from 'crypto';
+import { env } from '../../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import {
     PlatformLoginDto,
@@ -77,10 +78,9 @@ export class PlatformAdminService {
             throw new UnauthorizedException('Invalid master password');
         }
 
-        const secret = process.env.JWT_SECRET || 'platform_admin_super_secret';
         const token = this.jwtService.sign(
             { role: 'PLATFORM_OWNER', sub: 'platform_owner' },
-            { secret, expiresIn: '24h' },
+            { secret: env.JWT_SECRET, expiresIn: '24h' },
         );
 
         return {

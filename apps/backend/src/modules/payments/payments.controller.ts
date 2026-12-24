@@ -1,3 +1,5 @@
+import { SkipThrottle } from '@nestjs/throttler';
+import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
 import {
     BadRequestException,
     Body,
@@ -33,6 +35,7 @@ export class PaymentsController {
 
     @Public()
     @Get('orders/:orderId/bill')
+    @SharedNetworkThrottle()
     async getBill(
         @Param('orderId') orderId: string,
         @Query('guestSessionId') guestSessionId?: string,
@@ -93,6 +96,8 @@ export class PaymentsController {
 
     @Public()
     @Post('webhook')
+    // Every event is signed by Stripe and must not be dropped during a rush.
+    @SkipThrottle({ default: true, ip: true })
     async handleWebhook(
         @Req() req: RawBodyRequest<Request>,
         @Headers('stripe-signature') signature: string,

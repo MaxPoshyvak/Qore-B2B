@@ -1,3 +1,4 @@
+import { SharedNetworkThrottle } from 'src/common/throttling/throttling';
 import {
     Body,
     Controller,
@@ -24,6 +25,7 @@ export class TablesController {
     // specific `public/resolve/:qrToken` path is not swallowed by the
     // catch-all `:slug` parameter.
     @Get('public/resolve/:qrToken')
+    @SharedNetworkThrottle()
     resolvePublicTable(
         @Param('qrToken') qrToken: string,
     ): Promise<SuccessResponse<ResolvedTableDto>> {

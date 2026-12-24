@@ -57,5 +57,12 @@ export const ResetPasswordSchema = z.object({
     newPassword: z.string().min(6, 'Minimum 6 characters'),
 });
 
+export const RefreshTokenSchema = z.object({
+    refreshToken: z.string().min(1, 'Refresh token is required'),
+});
+
+/** Sent by the API when an unverified account tries to create a venue. */
+export const EMAIL_NOT_VERIFIED_MESSAGE = 'Please verify your email before creating a venue.';
+
 export type ForgotPasswordDTO = z.infer<typeof ForgotPasswordSchema>;
 export type ResetPasswordDTO = z.infer<typeof ResetPasswordSchema>;
