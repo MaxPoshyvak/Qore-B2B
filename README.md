@@ -1,5 +1,7 @@
 # Qore
 
+[![CI](https://github.com/MaxPoshyvak/Qore-B2B/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MaxPoshyvak/Qore-B2B/actions/workflows/ci.yml)
+
 An ordering app for restaurants. Guests scan a QR code at the table, order into a shared cart and split the bill. The restaurant manages its menu, tables and orders from a dashboard.
 
 **[Live site](https://www.useqore.app)** · **[Demo menu](https://www.useqore.app/demo/menu)**
@@ -68,6 +70,12 @@ packages/database   Prisma schema, migrations and client
 - **Payments are confirmed on the server.** The API listens to signed Stripe webhooks and asks Stripe about the session itself. It never trusts what the browser says about a payment.
 - **Polling, not WebSockets.** The cart and orders refresh every few seconds. It is simple and enough for one table. WebSockets would be the next step.
 
+## Tests
+
+- **Unit tests** cover email verification, prices and splitting the bill, plans, time zones and AI prompts.
+- **Database tests** run payments, orders and reservations against a real PostgreSQL.
+- **GitHub Actions** builds both apps, runs lint, type checks and backend tests, and checks that the migrations match the schema on every pull request.
+
 ## Run it locally
 
 You need Bun 1.3+ and PostgreSQL 15+ with an empty database called `qore_db`.
@@ -102,6 +110,10 @@ Backend tests:
 cd apps/backend
 bun run test
 ```
+
+Database tests are skipped by default. To run them too, set `TEST_DATABASE_URL` to an empty local database with the migrations applied.
+
+How to change the database: [docs/database-migrations.md](docs/database-migrations.md)
 
 ## What is missing
 
