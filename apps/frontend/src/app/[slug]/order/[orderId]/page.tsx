@@ -64,7 +64,14 @@ export default function OrderTrackingPage() {
     const pathname = usePathname();
 
     const guestSessionId = useTableSessionStore((s) => s.guestSessionId);
+    const ensureGuestSessionId = useTableSessionStore((s) => s.ensureGuestSessionId);
     const guestName = useCartStore((s) => s.guestName);
+
+    // A guest who opened a shared link has no identity yet; without one an unfinished
+    // payment could not be recognised as theirs and would keep the bill reserved.
+    useEffect(() => {
+        ensureGuestSessionId();
+    }, [ensureGuestSessionId]);
 
     const { data: tenant } = useGetPublicTenant(resolvedSlug);
     const { data: order, isLoading, isError } = useOrderTracking(resolvedOrderId);
