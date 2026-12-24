@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 
+import { THEME_STORAGE_KEY } from '@/shared/lib/theme-script';
+
 export type Theme = 'dark' | 'light';
-export const THEME_STORAGE_KEY = 'qore-theme';
 
 export type UseThemeResult = {
     theme: Theme;

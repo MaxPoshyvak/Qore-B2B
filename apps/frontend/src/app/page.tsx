@@ -1,5 +1,10 @@
 import { LandingView } from '@/features/landing';
+import { SegmentMessages } from '@/shared/providers/SegmentMessages';
 
 export default function HomePage() {
-    return <LandingView />;
+    return (
+        <SegmentMessages segment="landing">
+            <LandingView />
+        </SegmentMessages>
+    );
 }

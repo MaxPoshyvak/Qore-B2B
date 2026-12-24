@@ -1,14 +1,15 @@
 import { QueryProvider } from '@/lib/query-client';
 import { AuthProvider } from '@/shared/ui/AuthProvider';
 import { CookieBanner } from '@/shared/ui/CookieBanner';
+import { SegmentMessages } from '@/shared/providers/SegmentMessages';
 import { TrafficTracker } from '@/shared/providers/TrafficTracker';
 import { ErrorReporter } from '@/shared/providers/ErrorReporter';
 import { ReactNode } from 'react';
 import type { Metadata, Viewport } from 'next';
-import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getMessages } from 'next-intl/server';
+import { getLocale } from 'next-intl/server';
 
 import { fontVariables } from '@/shared/lib/fonts';
+import { THEME_SCRIPT } from '@/shared/lib/theme-script';
 
 import './globals.css';
 
@@ -70,21 +71,22 @@ export const metadata: Metadata = {
     },
 };
 
+const apiOrigin = process.env.NEXT_PUBLIC_API_URL ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : null;
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
     const locale = await getLocale();
-    const messages = await getMessages();
 
     return (
         <html lang={locale} suppressHydrationWarning>
             <head>
+                <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
                 <link rel="preconnect" href="https://res.cloudinary.com" />
                 <link rel="dns-prefetch" href="https://res.cloudinary.com" />
-                <link rel="preconnect" href="https://qore-backend-production-ee6c.up.railway.app" />
-                <link rel="dns-prefetch" href="https://qore-backend-production-ee6c.up.railway.app" />
+                {apiOrigin && <link rel="preconnect" href={apiOrigin} crossOrigin="use-credentials" />}
             </head>
             <body className={fontVariables}>
                 <ErrorReporter />
-                <NextIntlClientProvider locale={locale} messages={messages}>
+                <SegmentMessages segment="shared">
                     <AuthProvider>
                         <QueryProvider>
                             <TrafficTracker />
@@ -92,7 +94,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                             <CookieBanner />
                         </QueryProvider>
                     </AuthProvider>
-                </NextIntlClientProvider>
+                </SegmentMessages>
             </body>
         </html>
     );
