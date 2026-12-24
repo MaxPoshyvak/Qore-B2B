@@ -23,7 +23,8 @@ export const useCreateReservation = (slug: string) => {
 export const useCancelReservation = () => {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: (id: string) => ReservationsApi.cancel(id),
+        mutationFn: ({ id, cancelToken }: { id: string; cancelToken: string }) =>
+            ReservationsApi.cancel(id, cancelToken),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['reservations'] });
         },

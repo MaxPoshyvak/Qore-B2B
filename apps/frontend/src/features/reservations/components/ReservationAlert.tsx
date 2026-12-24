@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Info, Clock } from 'lucide-react';
 
-import { type ReservationResponse } from '@my-app/types';
+import { type TableReservationNotice } from '@my-app/types';
 import { useTableUpcomingReservation } from '../hooks/useReservations';
 import { useTranslations } from 'next-intl';
 
@@ -19,7 +19,7 @@ function formatTime(iso: string): string {
 export function ReservationAlert({ slug, tableId }: { slug: string; tableId: string | null }) {
     const t = useTranslations('publicMenu');
     const { data: upcoming } = useTableUpcomingReservation(slug, tableId);
-    const reservation: ReservationResponse | null = upcoming ?? null;
+    const reservation: TableReservationNotice | null = upcoming ?? null;
 
     return (
         <AnimatePresence>

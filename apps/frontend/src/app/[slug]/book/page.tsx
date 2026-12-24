@@ -14,7 +14,7 @@ import { LanguageSwitcher } from '@/shared/ui/LanguageSwitcher';
 import { display } from '@/shared/lib/fonts';
 import { useTheme } from '@/shared/hooks/useTheme';
 import { useGetPublicTenant } from '@/entities/tenant/hooks/useGetPublicTenant';
-import { isReservedSlug, type ReservationResponse } from '@my-app/types';
+import { isReservedSlug, type CreatedReservationResponse } from '@my-app/types';
 import { BookingForm } from '@/features/reservations/components/BookingForm';
 import { ReservationConfirmation } from '@/features/reservations/components/ReservationConfirmation';
 
@@ -26,7 +26,7 @@ export default function GuestBookingPage() {
     const safeSlug = isReservedSlug(resolvedSlug) ? '' : resolvedSlug;
     const { theme, toggle, mounted } = useTheme();
     const { data: tenant, isLoading: tenantLoading } = useGetPublicTenant(safeSlug);
-    const [created, setCreated] = useState<ReservationResponse | null>(null);
+    const [created, setCreated] = useState<CreatedReservationResponse | null>(null);
 
     const venueName = tenant?.name ?? 'Venue';
 
